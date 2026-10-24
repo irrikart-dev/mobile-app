@@ -222,6 +222,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final c = context.colors;
 
     final cart = cartAsync.valueOrNull;
+    // the server's pricing — coupon discount and GST — once it's in
+    final quoteAsync = cart == null || cart.isEmpty
+        ? null
+        : ref.watch(checkoutQuoteProvider(_appliedCoupon));
+    final quote = quoteAsync?.valueOrNull;
+    final quoteError = quoteAsync?.error;
     final short = cart?.items.any((l) => l.quantity > l.available) ?? false;
     final String? blockReason = switch (cartAsync) {
       AsyncData(value: final cart) when cart.isEmpty => 'Your cart is empty',
@@ -325,7 +331,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     children: [
                       SummaryRow(
                         label: 'Subtotal · ${itemCountLabel(cart.itemCount)}',
-                        value: formatInr(cart.subtotal),
+                        value: formatInr(quote?.subtotal ?? cart.subtotal),
                       ),
                       SummaryRow(
                         label: 'Delivery',
@@ -335,8 +341,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       if (_appliedCoupon != null)
                         SummaryRow(
                           label: 'Coupon $_appliedCoupon',
-                          value: 'At payment',
-                          valueColor: c.success,
+                          value: quoteError != null
+                              ? 'Not applied'
+                              : quote != null
+                                  ? '-${formatInr(quote.discount)}'
+                                  : 'Checking…',
+                          valueColor: quoteError != null ? c.error : c.success,
                         ),
                       Padding(
                         padding:
@@ -345,13 +355,35 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       ),
                       SummaryRow(
                         label: 'Total',
-                        value: formatInr(cart.total),
+                        value: formatInr(quote?.total ?? cart.total),
                         emphasize: true,
                       ),
+                      for (final t in quote?.tax.lines ?? const <TaxLine>[])
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  t.label,
+                                  style: context.text.captionMuted,
+                                ),
+                              ),
+                              Text(
+                                formatInr(t.tax),
+                                style: context.text.captionMuted,
+                              ),
+                            ],
+                          ),
+                        ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        'Inclusive of all taxes. Coupon discounts are applied when you pay.',
-                        style: context.text.captionMuted,
+                        quoteError != null && _appliedCoupon != null
+                            ? orderErrorMessage(quoteError)
+                            : 'Prices include GST.',
+                        style: quoteError != null && _appliedCoupon != null
+                            ? context.text.caption.copyWith(color: c.error)
+                            : context.text.captionMuted,
                       ),
                     ],
                   ),
@@ -362,7 +394,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         },
       ),
       bottomNavigationBar: _PayBar(
-        total: cart?.total,
+        total: quote?.total ?? cart?.total,
         reason: blockReason,
         error: _error,
         paying: _paying,

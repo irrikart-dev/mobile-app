@@ -66,6 +66,8 @@ class ReturnRequest {
     this.details,
     this.adminNote,
     this.resolvedAt,
+    this.refundAmount,
+    this.refundStatus,
   });
 
   final String id;
@@ -82,6 +84,14 @@ class ReturnRequest {
   final DateTime? resolvedAt;
   final List<ReturnItem> items;
 
+  /// What was refunded when the return completed — null before then, and for
+  /// replacements.
+  final num? refundAmount;
+
+  /// `pending` / `processed` (sent to the original payment method), `manual`
+  /// (COD — paid back directly), `failed` (staff follow up) or `none`.
+  final String? refundStatus;
+
   bool get isReplacement => type == 'REPLACE';
 
   /// Blocks a new request on the same order.
@@ -95,6 +105,8 @@ class ReturnRequest {
         reason: json['reason'] as String? ?? '',
         details: json['details'] as String?,
         adminNote: json['adminNote'] as String?,
+        refundAmount: json['refundAmount'] as num?,
+        refundStatus: json['refundStatus'] as String?,
         createdAt:
             DateTime.tryParse(json['createdAt'] as String? ?? '')?.toLocal() ??
                 DateTime.now(),

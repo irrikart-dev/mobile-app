@@ -376,10 +376,14 @@ class _CancelledBlock extends ConsumerWidget {
       if (by != null) by,
       if (when != null) _shortDateTime(when),
     ].join(' · ');
-    final refund = order.wasPaidOnline
-        ? ref.watch(cancelRefundStatusProvider)[order.id] ??
-            RefundStatus.started
-        : null;
+    // the server's record wins; the cancel response covers the moment before
+    // the order is refetched
+    final refund = order.refunds.isNotEmpty
+        ? order.refunds.last.status
+        : order.wasPaidOnline
+            ? ref.watch(cancelRefundStatusProvider)[order.id] ??
+                RefundStatus.started
+            : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -393,7 +397,10 @@ class _CancelledBlock extends ConsumerWidget {
         ),
         if (refund != null) ...[
           const SizedBox(height: AppSpacing.lg),
-          RefundBanner(status: refund),
+          RefundBanner(
+            status: refund,
+            processed: order.refunds.isNotEmpty && order.refunds.last.processed,
+          ),
         ],
       ],
     );
@@ -796,6 +803,21 @@ class _PaymentSection extends StatelessWidget {
                 value: formatInr(order.amount),
                 emphasize: true,
               ),
+              for (final t in order.tax.lines)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(t.label, style: context.text.captionMuted),
+                      ),
+                      Text(
+                        formatInr(t.tax),
+                        style: context.text.captionMuted,
+                      ),
+                    ],
+                  ),
+                ),
               const SizedBox(height: AppSpacing.sm),
               Row(
                 children: [
@@ -810,9 +832,57 @@ class _PaymentSection extends StatelessWidget {
                   Text(method, style: context.text.caption),
                 ],
               ),
+              for (final r in order.refunds) _RefundRow(refund: r),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// One refund under the payment total: status, when, why, and how much.
+class _RefundRow extends StatelessWidget {
+  const _RefundRow({required this.refund});
+
+  final OrderRefund refund;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final color = refund.status == RefundStatus.failed
+        ? c.warning
+        : refund.processed
+            ? c.success
+            : c.textSecondary;
+    final reason = refund.reason;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.replay_rounded, size: AppIconSize.xs, color: color),
+          const SizedBox(width: AppSpacing.xs + 2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  refund.label,
+                  style: context.text.caption.copyWith(color: color),
+                ),
+                Text(
+                  [
+                    _shortDateTime(refund.createdAt),
+                    if (reason != null && reason.isNotEmpty) reason,
+                  ].join(' · '),
+                  style: context.text.captionMuted,
+                ),
+              ],
+            ),
+          ),
+          Text(formatInr(refund.amount), style: context.text.caption),
+        ],
       ),
     );
   }
@@ -962,10 +1032,7 @@ class _ReturnSection extends StatelessWidget {
     final message = switch (r.status) {
       ReturnStatus.requested => 'Our team is reviewing your request.',
       ReturnStatus.approved => 'Approved. Our team will arrange the pickup.',
-      ReturnStatus.completed => r.isReplacement
-          ? 'Return complete — our team will contact you about the '
-              'replacement.'
-          : 'Return complete — our team will contact you about the refund.',
+      ReturnStatus.completed => _completedMessage(r),
       ReturnStatus.rejected => 'Your request was declined.',
       ReturnStatus.unknown => 'We’ll update you here.',
     };
@@ -1001,6 +1068,23 @@ class _ReturnSection extends StatelessWidget {
       ),
     );
   }
+}
+
+String _completedMessage(ReturnRequest r) {
+  final amount = r.refundAmount ?? 0;
+  if (r.isReplacement) {
+    return 'Return complete — our team will contact you about the '
+        'replacement.';
+  }
+  return switch (r.refundStatus) {
+    'manual' when amount > 0 =>
+      'Return complete — we’ll pay ${formatInr(amount)} back to you directly.',
+    'pending' || 'processed' when amount > 0 =>
+      'Return complete — ${formatInr(amount)} is on its way back to your '
+          'original payment method.',
+    'failed' => 'Return complete — our team will process your refund.',
+    _ => 'Return complete.',
+  };
 }
 
 /// Courier tracking. Its status is the courier's, independent of the

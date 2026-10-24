@@ -291,6 +291,89 @@ void main() {
       );
     });
 
+    test('order detail lists its refunds with a status label', () {
+      final order = Order.fromJson({
+        'id': 'o1',
+        'orderNumber': 'ORD-1',
+        'status': 'CANCELLED',
+        'amount': 4500,
+        'createdAt': '2026-10-20T10:00:00.000Z',
+        'items': [],
+        'refunds': [
+          {
+            'amount': 4500,
+            'status': 'processed',
+            'reason': 'Cancelled by customer: changed my mind',
+            'createdAt': '2026-10-20T11:00:00.000Z',
+          },
+          {
+            'amount': 100,
+            'status': 'pending',
+            'createdAt': '2026-10-21T11:00:00.000Z',
+          },
+          {
+            'amount': 50,
+            'status': 'failed',
+            'createdAt': '2026-10-22T11:00:00.000Z',
+          },
+        ],
+      });
+      expect(order.refunds.map((r) => r.amount), [4500, 100, 50]);
+      expect(order.refunds.map((r) => r.label), [
+        'Refunded',
+        'Refund started',
+        'Refund failed — our team will follow up',
+      ]);
+      expect(order.refunds.first.reason, contains('changed my mind'));
+      final unrefunded = Order.fromJson({
+        'id': 'o2',
+        'orderNumber': 'ORD-2',
+        'status': 'CONFIRMED',
+        'amount': 1,
+        'createdAt': '2026-10-20T10:00:00.000Z',
+        'items': [],
+      });
+      expect(unrefunded.refunds, isEmpty);
+    });
+
+    test('GST breakup on the order and the checkout quote', () {
+      final quote = CheckoutQuote.fromJson({
+        'subtotal': 323,
+        'discount': 23,
+        'total': 300,
+        'couponCode': 'MONSOON',
+        'tax': {
+          'total': 21.36,
+          'lines': [
+            {'rate': 5, 'taxable': 92.86, 'tax': 4.64},
+            {'rate': 12.5, 'taxable': 92.86, 'tax': 16.72},
+          ],
+        },
+        'currency': 'INR',
+      });
+      expect([quote.subtotal, quote.discount, quote.total], [323, 23, 300]);
+      expect(quote.tax.lines.map((t) => t.label),
+          ['Incl. GST 5%', 'Incl. GST 12.5%'],);
+      expect(quote.tax.total, 21.36);
+      // older responses, and products with no rate, carry no tax lines
+      expect(TaxBreakup.fromJson(null).lines, isEmpty);
+      final order = Order.fromJson({
+        'id': 'o1',
+        'orderNumber': 'ORD-1',
+        'status': 'CONFIRMED',
+        'amount': 118,
+        'createdAt': '2026-10-20T10:00:00.000Z',
+        'items': [],
+        'tax': {
+          'total': 18,
+          'lines': [
+            {'rate': 18, 'taxable': 100, 'tax': 18},
+          ],
+        },
+      });
+      expect(order.tax.lines.single.label, 'Incl. GST 18%');
+    });
+
     test('reorder skipped lines', () {
       final r = ReorderResult.fromJson({
         'cart': <String, Object>{},
@@ -409,6 +492,20 @@ void main() {
         returns: [request('COMPLETED', 2), request('REJECTED', 1)],
       );
       expect(returnableQuantity(order, order.items.single), 1);
+    });
+
+    test('a completed return carries its refund outcome', () {
+      final r = ReturnRequest.fromJson({
+        'id': 'r1',
+        'type': 'RETURN',
+        'status': 'COMPLETED',
+        'reason': 'damaged',
+        'createdAt': '2026-10-20T10:00:00.000Z',
+        'items': [],
+        'refundAmount': 810,
+        'refundStatus': 'processed',
+      });
+      expect([r.refundAmount, r.refundStatus], [810, 'processed']);
     });
 
     test('parses shipment and return details', () {

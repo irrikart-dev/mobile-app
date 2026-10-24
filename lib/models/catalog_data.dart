@@ -215,8 +215,21 @@ class CatalogData {
     return null;
   }
 
-  List<CatalogProduct> productsInCategory(String categoryId) =>
-      products.where((p) => p.category == categoryId).toList();
+  /// Categories shown on Home and the Categories tab. A sub-category whose
+  /// parent is missing counts as top-level, so it never disappears.
+  List<CatalogCategory> get topCategories => categories
+      .where((c) => c.parentId == null || categoryById(c.parentId!) == null)
+      .toList();
+
+  /// [categoryId]'s sub-categories, in API order (by name).
+  List<CatalogCategory> subcategoriesOf(String categoryId) =>
+      categories.where((c) => c.parentId == categoryId).toList();
+
+  /// Products filed under [categoryId] or any of its sub-categories.
+  List<CatalogProduct> productsInCategory(String categoryId) {
+    final ids = {categoryId, for (final c in subcategoriesOf(categoryId)) c.id};
+    return products.where((p) => ids.contains(p.category)).toList();
+  }
 
   List<CatalogProduct> search(String query) {
     final q = query.trim().toLowerCase();

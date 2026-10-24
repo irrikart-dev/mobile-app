@@ -27,6 +27,8 @@ class CatalogVariant {
     required this.price,
     required this.stockQty,
     required this.available,
+    this.packOfUnit,
+    this.unitsPerPack = 1,
   });
 
   final String id;
@@ -41,11 +43,25 @@ class CatalogVariant {
   /// [stockQty], is what actually caps how many can be added to cart.
   final int available;
 
+  /// For a pack (a dozen, a carton): the unit it holds [unitsPerPack] of, e.g.
+  /// `piece`. Null for a variant sold on its own. A pack's [available] is
+  /// already in whole packs.
+  final String? packOfUnit;
+  final int unitsPerPack;
+
+  bool get isPack => packOfUnit != null;
+
   bool get buyable => available > 0;
 
   /// Chip label shown in the variant selector — falls back to the unit when
   /// there's no size/color set, so every variant still reads as something.
-  String get label => size ?? color ?? unit;
+  /// A pack says what's in it: "Dozen · 12 pieces".
+  String get label {
+    final name = size ?? color ?? unit;
+    if (!isPack) return name;
+    final base = unitsPerPack == 1 ? packOfUnit! : '${packOfUnit!}s';
+    return '${name[0].toUpperCase()}${name.substring(1)} · $unitsPerPack $base';
+  }
 
   factory CatalogVariant.fromJson(Map<String, dynamic> json) {
     final stockQty = (json['stockQty'] as num?)?.toInt() ?? 0;
@@ -58,6 +74,8 @@ class CatalogVariant {
       price: (json['price'] as num?) ?? 0,
       stockQty: stockQty,
       available: (json['available'] as num?)?.toInt() ?? stockQty,
+      packOfUnit: (json['packOf'] as Map<String, dynamic>?)?['unit'] as String?,
+      unitsPerPack: (json['unitsPerPack'] as num?)?.toInt() ?? 1,
     );
   }
 }

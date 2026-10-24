@@ -240,14 +240,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           },
         ),
       ],
-      if (data.categories.isNotEmpty) ...[
+      if (data.topCategories.isNotEmpty) ...[
         const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.mdPlus)),
         const SliverToBoxAdapter(
           child: SectionHeader(title: 'Browse categories'),
         ),
         const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.md)),
         SliverToBoxAdapter(
-          child: _CategoryRail(data.categories, _openCategory),
+          child: _CategoryRail(data.topCategories, _openCategory),
         ),
       ],
       if (trending.isNotEmpty) ...[
@@ -283,9 +283,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     'one of these categories.',
                 compact: true,
               ),
-              if (data.categories.isNotEmpty)
+              if (data.topCategories.isNotEmpty)
                 _CategoryChips(
-                  data.categories.take(6).toList(),
+                  data.topCategories.take(6).toList(),
                   _openCategory,
                   centered: true,
                 ),

@@ -341,9 +341,12 @@ class RefreshableFill extends StatelessWidget {
 /// The refund outcome of a cancelled, paid order: "Refund started", or —
 /// when the gateway refused — "being processed manually".
 class RefundBanner extends StatelessWidget {
-  const RefundBanner({super.key, required this.status});
+  const RefundBanner({super.key, required this.status, this.processed = false});
 
   final RefundStatus status;
+
+  /// Razorpay reports the bank has it — "Refunded" rather than "started".
+  final bool processed;
 
   @override
   Widget build(BuildContext context) => status == RefundStatus.failed
@@ -353,10 +356,19 @@ class RefundBanner extends StatelessWidget {
           message: 'Our team will follow up and refund the full amount to '
               'your original payment method.',
         )
-      : const InlineBanner(
-          tone: Tone.success,
-          icon: Icons.replay_rounded,
-          title: 'Refund started',
-          message: 'The full amount goes back to your original payment method.',
-        );
+      : processed
+          ? const InlineBanner(
+              tone: Tone.success,
+              icon: Icons.replay_rounded,
+              title: 'Refunded',
+              message: 'The full amount went back to your original payment '
+                  'method. It can take 5–7 working days to show.',
+            )
+          : const InlineBanner(
+              tone: Tone.success,
+              icon: Icons.replay_rounded,
+              title: 'Refund started',
+              message:
+                  'The full amount goes back to your original payment method.',
+            );
 }

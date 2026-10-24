@@ -41,7 +41,7 @@ class DiscoverScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final catalog = ref.watch(catalogDataProvider);
-    final count = catalog.valueOrNull?.categories.length;
+    final count = catalog.valueOrNull?.topCategories.length;
 
     final List<Widget> body = catalog.when(
       loading: () => const [_CategoryGridSkeleton()],
@@ -55,7 +55,7 @@ class DiscoverScreen extends ConsumerWidget {
         ),
       ],
       data: (data) {
-        if (data.categories.isEmpty) {
+        if (data.topCategories.isEmpty) {
           return [
             SliverFillRemaining(
               hasScrollBody: false,
@@ -75,9 +75,9 @@ class DiscoverScreen extends ConsumerWidget {
             sliver: SliverLayoutBuilder(
               builder: (context, constraints) => SliverGrid.builder(
                 gridDelegate: _gridDelegate(constraints.crossAxisExtent),
-                itemCount: data.categories.length,
+                itemCount: data.topCategories.length,
                 itemBuilder: (context, i) {
-                  final category = data.categories[i];
+                  final category = data.topCategories[i];
                   return _CategoryTile(
                     category: category,
                     productCount: data.productsInCategory(category.id).length,

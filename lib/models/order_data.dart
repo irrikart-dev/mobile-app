@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/network/api_client.dart';
 import '../core/network/api_envelope.dart';
+import 'cart_state.dart';
 import 'returns_data.dart';
 
 /// How long an unpaid online order (`PLACED` / `PAYMENT_FAILED`) keeps its
@@ -417,6 +418,8 @@ class Order with OrderRules {
     this.returnableUntil,
     this.returns = const [],
     this.shipment,
+    this.refunds = const [],
+    this.tax = TaxBreakup.none,
   });
 
   final String id;
@@ -465,6 +468,13 @@ class Order with OrderRules {
 
   final Shipment? shipment;
 
+  /// Money sent back on this order — cancellation, return or staff refund —
+  /// oldest first.
+  final List<OrderRefund> refunds;
+
+  /// GST already included in [amount], split out by rate.
+  final TaxBreakup tax;
+
   /// "Return items" is offered: delivered, inside the window, and no other
   /// request still open.
   bool canReturn([DateTime? now]) =>
@@ -512,8 +522,116 @@ class Order with OrderRules {
       shipment: json['shipment'] == null
           ? null
           : Shipment.fromJson(json['shipment'] as Map<String, dynamic>),
+      refunds: ((json['refunds'] as List?) ?? const [])
+          .map((e) => OrderRefund.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      tax: TaxBreakup.fromJson(json['tax']),
     );
   }
+}
+
+/// GST already included in the prices, split out per rate — `tax` on the
+/// order detail and the checkout quote. Products with no rate set add no line.
+class TaxBreakup {
+  const TaxBreakup({required this.total, required this.lines});
+
+  static const none = TaxBreakup(total: 0, lines: []);
+
+  final num total;
+  final List<TaxLine> lines;
+
+  factory TaxBreakup.fromJson(Object? json) {
+    if (json is! Map<String, dynamic>) return none;
+    return TaxBreakup(
+      total: (json['total'] as num?) ?? 0,
+      lines: ((json['lines'] as List?) ?? const [])
+          .map((e) => TaxLine.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class TaxLine {
+  const TaxLine({required this.rate, required this.taxable, required this.tax});
+
+  /// GST %, e.g. 18.
+  final num rate;
+  final num taxable;
+  final num tax;
+
+  /// "Incl. GST 18%".
+  String get label =>
+      'Incl. GST ${rate == rate.roundToDouble() ? rate.toInt() : rate}%';
+
+  factory TaxLine.fromJson(Map<String, dynamic> json) => TaxLine(
+        rate: (json['rate'] as num?) ?? 0,
+        taxable: (json['taxable'] as num?) ?? 0,
+        tax: (json['tax'] as num?) ?? 0,
+      );
+}
+
+/// `POST /orders/quote` — the cart priced exactly as checkout will charge it.
+class CheckoutQuote {
+  const CheckoutQuote({
+    required this.subtotal,
+    required this.discount,
+    required this.total,
+    required this.tax,
+    this.couponCode,
+  });
+
+  final num subtotal;
+
+  /// Coupon saving, already taken off [total].
+  final num discount;
+  final num total;
+  final String? couponCode;
+  final TaxBreakup tax;
+
+  factory CheckoutQuote.fromJson(Map<String, dynamic> json) => CheckoutQuote(
+        subtotal: (json['subtotal'] as num?) ?? 0,
+        discount: (json['discount'] as num?) ?? 0,
+        total: (json['total'] as num?) ?? 0,
+        couponCode: json['couponCode'] as String?,
+        tax: TaxBreakup.fromJson(json['tax']),
+      );
+}
+
+/// One refund on an order, from `refunds[]` on the order detail.
+class OrderRefund {
+  const OrderRefund({
+    required this.amount,
+    required this.status,
+    required this.createdAt,
+    this.processed = false,
+    this.reason,
+  });
+
+  final num amount;
+
+  /// `pending` / `processed` / `failed` — kept current by Razorpay webhooks.
+  final RefundStatus status;
+  final bool processed;
+  final String? reason;
+  final DateTime createdAt;
+
+  factory OrderRefund.fromJson(Map<String, dynamic> json) {
+    final raw = json['status'] as String?;
+    return OrderRefund(
+      amount: (json['amount'] as num?) ?? 0,
+      status: parseRefundStatus(raw),
+      processed: raw == 'processed',
+      reason: json['reason'] as String?,
+      createdAt: _parseDate(json['createdAt']),
+    );
+  }
+
+  /// "Refunded" once the bank has it, else "Refund started" / "Refund failed".
+  String get label => switch (status) {
+        RefundStatus.failed => 'Refund failed — our team will follow up',
+        _ when processed => 'Refunded',
+        _ => 'Refund started',
+      };
 }
 
 /// Who cancelled, in words: "You cancelled this order", etc.
@@ -733,6 +851,19 @@ class OrdersRepository {
         (data) => CancelResult.fromJson(data as Map<String, dynamic>),
       );
 
+  /// Prices the current cart with [couponCode] without placing anything. A
+  /// bad coupon fails here exactly as it would at checkout (400 / 404).
+  Future<CheckoutQuote> quote({String? couponCode}) => _call(
+        () => _dio.post<dynamic>(
+          '/orders/quote',
+          data: {
+            if (couponCode != null && couponCode.isNotEmpty)
+              'couponCode': couponCode,
+          },
+        ),
+        (data) => CheckoutQuote.fromJson(data as Map<String, dynamic>),
+      );
+
   Future<List<CouponOffer>> listOffers() => _call(
         () => _dio.get<dynamic>('/discounts/offers'),
         (data) => (data as List)
@@ -814,6 +945,14 @@ final orderHistoryProvider = FutureProvider<List<OrderSummary>>(
 final orderDetailProvider = FutureProvider.family<Order, String>(
   (ref, orderId) => ref.watch(ordersRepositoryProvider).getOrder(orderId),
 );
+
+/// The checkout summary for the cart with a coupon (or null). Re-priced
+/// whenever the cart changes.
+final checkoutQuoteProvider =
+    FutureProvider.autoDispose.family<CheckoutQuote, String?>((ref, coupon) {
+  ref.watch(cartControllerProvider.select((c) => c.valueOrNull));
+  return ref.watch(ordersRepositoryProvider).quote(couponCode: coupon);
+});
 
 final couponOffersProvider = FutureProvider.autoDispose<List<CouponOffer>>(
   (ref) => ref.watch(ordersRepositoryProvider).listOffers(),
