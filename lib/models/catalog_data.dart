@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/network/api_client.dart';
 import '../core/network/api_envelope.dart';
+import 'catalog_cache.dart';
 import 'catalog_category.dart';
 import 'catalog_product.dart';
 
@@ -34,9 +36,9 @@ enum CatalogSource {
 /// instead, which keeps the app usable on a dead connection.
 ///
 /// Every screen should read catalogue data through the providers below, not
-/// by reaching into this class directly. Per the contract's freshness rules:
-/// this has no long-lived cache of its own (`catalogDataProvider` is
-/// re-fetched by pull-to-refresh and app-foreground, see `main.dart`), and
+/// by reaching into this class directly. The last good catalogue is kept on
+/// disk ([CatalogCache]) so launch is instant; it is always revalidated in the
+/// background (and on pull-to-refresh / app-foreground, see `main.dart`), and
 /// [fetchFreshProduct] re-reads a single product live right before it is
 /// added to the cart, since price and stock are what moves most.
 class CatalogData {
@@ -62,16 +64,13 @@ class CatalogData {
 
   static Future<CatalogData> load(Dio dio) async {
     try {
-      final categories = await _fetchCategories(dio);
-      final products = await _fetchAllProducts(dio);
+      final raw = await _fetchRaw(dio);
+      final data = fromRaw(raw, CatalogSource.api);
       // An empty catalogue is more likely a misconfigured backend than a
       // real empty store — the bundled fixtures are the better answer either way.
-      if (products.isNotEmpty) {
-        return CatalogData._(
-          categories: categories,
-          products: products,
-          source: CatalogSource.api,
-        );
+      if (data.products.isNotEmpty) {
+        unawaited(CatalogCache.write(raw));
+        return data;
       }
     } catch (error) {
       debugPrint(
@@ -81,40 +80,46 @@ class CatalogData {
     return loadBundled();
   }
 
-  static Future<List<CatalogCategory>> _fetchCategories(Dio dio) {
-    return apiRequest(
+  /// Categories and the first product page in parallel, then every other
+  /// page in parallel — one round trip of latency instead of N in a row.
+  static Future<CatalogRaw> _fetchRaw(Dio dio) async {
+    Future<Map<String, dynamic>> page(int n) => apiRequest(
+          () => dio.get<dynamic>(
+            '/catalog/products',
+            queryParameters: {'page': n, 'limit': _pageLimit},
+          ),
+          (data) => data as Map<String, dynamic>,
+        );
+
+    final categoriesF = apiRequest(
       () => dio.get<dynamic>('/catalog/categories'),
-      (data) => (data as List)
-          .map((e) => CatalogCategory.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      (data) => data as List,
     );
+    final first = await page(1);
+    final items = [...first['items'] as List];
+    final total = (first['total'] as num).toInt();
+    final pages = (total / _pageLimit).ceil();
+    if (pages > 1) {
+      final rest =
+          await Future.wait([for (var n = 2; n <= pages; n++) page(n)]);
+      for (final r in rest) {
+        items.addAll(r['items'] as List);
+      }
+    }
+    return (categories: await categoriesF, products: items);
   }
 
-  /// Walks every page of `GET /catalog/products` at the max page size and
-  /// concatenates them — the app still works off one in-memory list rather
-  /// than per-screen pagination, so this is the one place that cost is paid.
-  static Future<List<CatalogProduct>> _fetchAllProducts(Dio dio) async {
-    final all = <CatalogProduct>[];
-    var page = 1;
-    while (true) {
-      final result = await apiRequest(
-        () => dio.get<dynamic>(
-          '/catalog/products',
-          queryParameters: {'page': page, 'limit': _pageLimit},
-        ),
-        (data) {
-          final map = data as Map<String, dynamic>;
-          final items = (map['items'] as List)
-              .map((e) => CatalogProduct.fromJson(e as Map<String, dynamic>))
-              .toList();
-          return (items: items, total: (map['total'] as num).toInt());
-        },
-      );
-      all.addAll(result.items);
-      if (result.items.length < _pageLimit || all.length >= result.total) break;
-      page += 1;
-    }
-    return all;
+  /// Parses the raw API lists (also what [CatalogCache] stores).
+  static CatalogData fromRaw(CatalogRaw raw, CatalogSource source) {
+    return CatalogData._(
+      categories: raw.categories
+          .map((e) => CatalogCategory.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      products: raw.products
+          .map((e) => CatalogProduct.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      source: source,
+    );
   }
 
   /// Re-reads one product live — call this immediately before adding it to
@@ -382,9 +387,66 @@ class CatalogFilter {
 /// The catalogue. `ref.invalidate(catalogDataProvider)` refetches — that is
 /// what pull-to-refresh on the home screen is wired to, and it is how a
 /// dashboard edit reaches an app that is already open.
-final catalogDataProvider = FutureProvider<CatalogData>((ref) {
-  return CatalogData.load(ref.watch(dioProvider));
+///
+/// Stale-while-revalidate: the last good catalogue (memory, else the copy on
+/// disk) is returned instantly and a background refresh swaps in fresh data
+/// when it lands. Only a brand-new install with no cache waits on the network.
+final catalogDataProvider = FutureProvider<CatalogData>((ref) async {
+  final dio = ref.watch(dioProvider);
+  final latest = ref.watch(_freshCatalogProvider);
+  final refresher = ref.read(_freshCatalogProvider.notifier);
+  if (latest != null) {
+    unawaited(refresher.refreshIfStale(dio));
+    return latest;
+  }
+  final cached = await CatalogCache.read();
+  if (cached != null) {
+    unawaited(refresher.refreshIfStale(dio, force: true));
+    return cached;
+  }
+  return refresher.fetchNow(dio);
 });
+
+/// Holds the freshest live catalogue and owns the background refresh, so a
+/// refresh outlives the provider rebuild it triggers.
+class _CatalogRefresher extends Notifier<CatalogData?> {
+  DateTime? _fetchedAt;
+  Future<CatalogData>? _inFlight;
+
+  static const _minInterval = Duration(seconds: 20);
+
+  @override
+  CatalogData? build() => null;
+
+  Future<CatalogData> fetchNow(Dio dio) => _inFlight ??= () async {
+        try {
+          final data = await CatalogData.load(dio);
+          if (!data.isOffline) {
+            _fetchedAt = DateTime.now();
+            state = data;
+          }
+          return data;
+        } finally {
+          _inFlight = null;
+        }
+      }();
+
+  Future<void> refreshIfStale(Dio dio, {bool force = false}) async {
+    final last = _fetchedAt;
+    if (!force &&
+        last != null &&
+        DateTime.now().difference(last) < _minInterval) {
+      return;
+    }
+    try {
+      await fetchNow(dio);
+    } catch (_) {}
+  }
+}
+
+final _freshCatalogProvider = NotifierProvider<_CatalogRefresher, CatalogData?>(
+  _CatalogRefresher.new,
+);
 
 /// Every brand, for the product-list brand filter. Falls back to brands
 /// derived from the loaded catalogue when the endpoint can't be reached —

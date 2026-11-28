@@ -3,7 +3,7 @@ description: "IrriKart — agricultural tools and inputs marketplace for India."
 
 publish_to: "none"
 
-version: 1.1.0+5
+version: 1.1.1+7
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -107,9 +107,9 @@ flutter_launcher_icons:
 # Regenerate with: dart run flutter_native_splash:create
 flutter_native_splash:
   color: "#FFFFFF"
-  image: assets/logo/irrikart_logo_full.png
+  image: assets/logo/splash_wordmark.png
   color_dark: "#0E1210"
-  image_dark: assets/logo/irrikart_logo_full_dark.png
+  image_dark: assets/logo/splash_wordmark_dark.png
   # Android 12+ masks the splash icon to a circle (2/3 of the canvas), so
   # the lockup is pre-scaled into that safe zone or the name gets clipped.
   android_12:

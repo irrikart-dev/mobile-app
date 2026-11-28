@@ -41,16 +41,24 @@ class PdpTopBar extends StatelessWidget {
       Color? color,
       int badge = 0,
     }) =>
-        Material(
-          color: disc,
-          shape: const CircleBorder(),
-          child: AppIconButton(
-            icon: icon,
-            tooltip: tooltip,
-            color: color,
-            badgeCount: badge,
-            iconSize: AppIconSize.md - 1,
-            onPressed: onPressed,
+        // Liquid-glass discs over the photo; they settle into plain discs
+        // once the bar turns solid.
+        LiquidGlass(
+          borderRadius: AppRadius.pillAll,
+          tint: disc.withValues(alpha: 0.55 + 0.45 * t),
+          blur: 14,
+          rimOpacity: 0.7 * (1 - t),
+          sheenOpacity: 0.25 * (1 - t),
+          child: Material(
+            type: MaterialType.transparency,
+            child: AppIconButton(
+              icon: icon,
+              tooltip: tooltip,
+              color: color,
+              badgeCount: badge,
+              iconSize: AppIconSize.md - 1,
+              onPressed: onPressed,
+            ),
           ),
         );
 

@@ -485,12 +485,39 @@ class CartController extends AsyncNotifier<Cart> {
         await AsyncValue.guard(() => ref.read(cartRepositoryProvider).fetch());
   }
 
+  /// Optimistic: the line appears / its quantity bumps in [state] before
+  /// any `await`, so the UI reacts on the same frame; the server's cart then
+  /// replaces it. On failure the change is rolled back and the error
+  /// rethrown (e.g. `409` not enough stock).
   Future<void> add(String variantId, {int quantity = 1}) async {
     if (!_signedIn) return _guestAdd(variantId, quantity);
-    final cart = await ref
-        .read(cartRepositoryProvider)
-        .addItem(variantId, quantity: quantity);
-    state = AsyncData(cart);
+    final previous = state;
+    final current = previous.valueOrNull;
+    if (current != null) {
+      final lines = [...current.items];
+      final index = lines.indexWhere((l) => l.variantId == variantId);
+      if (index >= 0) {
+        lines[index] =
+            lines[index].copyWith(quantity: lines[index].quantity + quantity);
+        state = AsyncData(_withLines(current, lines));
+      } else {
+        final match =
+            ref.read(catalogDataProvider).valueOrNull?.findVariant(variantId);
+        if (match != null) {
+          lines.add(guestLineFor(match.product, match.variant, quantity));
+          state = AsyncData(_withLines(current, lines));
+        }
+      }
+    }
+    try {
+      final cart = await ref
+          .read(cartRepositoryProvider)
+          .addItem(variantId, quantity: quantity);
+      state = AsyncData(cart);
+    } catch (_) {
+      state = previous;
+      rethrow;
+    }
   }
 
   /// `quantity` must be `>= 1` — call [remove] to drop a line to zero.

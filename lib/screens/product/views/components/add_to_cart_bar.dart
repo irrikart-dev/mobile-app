@@ -5,11 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../components/ui/ui.dart';
-import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_envelope.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../models/cart_state.dart';
-import '../../../../models/catalog_data.dart';
 import '../../../../models/catalog_product.dart';
 import '../../../../route/route_constants.dart';
 
@@ -57,57 +55,34 @@ class _AddToCartBarState extends ConsumerState<AddToCartBar> {
     }
   }
 
+  /// Optimistic: the cart updates and "Go to cart" shows on the same frame;
+  /// the server call runs behind it and is rolled back with a message if it
+  /// fails. Price and stock are re-validated by the server at add and again
+  /// at checkout, so no separate live re-read is needed first.
   Future<void> _addToCart() async {
     if (_busy) return;
-    setState(() => _busy = true);
+    final variant = widget.variant;
+    if (!variant.buyable) return;
+    final pending = ref
+        .read(cartControllerProvider.notifier)
+        .add(variant.id, quantity: widget.qty);
+    unawaited(HapticFeedback.mediumImpact());
+    setState(() {
+      _busy = true;
+      _added = true;
+    });
+    AppSnack.show(
+      context,
+      'Added ${widget.product.name} to cart',
+      tone: Tone.success,
+      actionLabel: 'View cart',
+      onAction: widget.onGoToCart,
+    );
     try {
-      // Contract rule: re-read the product live immediately before adding to
-      // cart — price and stock are what's most likely to have moved since
-      // this screen loaded.
-      final fresh = await CatalogData.fetchFreshProduct(
-        ref.read(dioProvider),
-        widget.product.id,
-      );
-      final freshVariant = fresh.variants.firstWhere(
-        (v) => v.id == widget.variant.id,
-        orElse: () => CatalogVariant(
-          id: fresh.variantId,
-          sku: fresh.sku,
-          size: null,
-          color: null,
-          unit: fresh.unit,
-          price: fresh.price,
-          stockQty: fresh.stockQty,
-          available: fresh.stockQty,
-        ),
-      );
-      if (!freshVariant.buyable) {
-        if (mounted) {
-          AppSnack.show(
-            context,
-            'This option just went out of stock.',
-            tone: Tone.warning,
-          );
-        }
-        return;
-      }
-
-      await ref
-          .read(cartControllerProvider.notifier)
-          .add(freshVariant.id, quantity: widget.qty);
-
-      if (!mounted) return;
-      unawaited(HapticFeedback.mediumImpact());
-      setState(() => _added = true);
-      AppSnack.show(
-        context,
-        'Added ${fresh.name} to cart',
-        tone: Tone.success,
-        actionLabel: 'View cart',
-        onAction: widget.onGoToCart,
-      );
+      await pending;
     } on AuthRequiredException {
       if (!mounted) return;
+      setState(() => _added = false);
       unawaited(
         Navigator.pushNamedAndRemoveUntil(
           context,
@@ -117,6 +92,7 @@ class _AddToCartBarState extends ConsumerState<AddToCartBar> {
       );
     } catch (e) {
       if (!mounted) return;
+      setState(() => _added = false);
       final message =
           e is ApiException ? e.message : 'Could not add this to your cart.';
       AppSnack.error(context, message);

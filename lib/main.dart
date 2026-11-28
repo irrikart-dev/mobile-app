@@ -53,6 +53,9 @@ class _IrriKartAppState extends ConsumerState<IrriKartApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     ref.listenManual<AsyncValue<User?>>(authStateProvider, _onAuthChanged);
+    // Start loading the catalogue immediately (from the on-device cache, then
+    // the network), so Home is ready by the time onboarding/sign-in is done.
+    ref.read(catalogDataProvider);
   }
 
   /// A session that ends without the user tapping Log out (revoked, disabled,
