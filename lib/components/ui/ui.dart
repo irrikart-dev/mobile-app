@@ -21,7 +21,7 @@ export 'bottom_nav_bar.dart';
 export 'dialogs.dart';
 export 'geo_mosaic.dart';
 export 'inline_banner.dart';
-export 'liquid_glass.dart';
+export 'glass_surface.dart';
 export 'pressable.dart';
 export 'price.dart';
 export 'quantity_stepper.dart';

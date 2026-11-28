@@ -3,13 +3,14 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 import '../../core/theme/tokens/color_tokens.dart';
 import '../../core/theme/tokens/radius_tokens.dart';
 import '../../core/theme/tokens/spacing_tokens.dart';
 import '../../core/utils/context_ext.dart';
 import 'badges.dart';
-import 'liquid_glass.dart';
+import 'glass_surface.dart';
 
 class NavItem {
   const NavItem({
@@ -25,7 +26,8 @@ class NavItem {
   final int badge;
 }
 
-/// Floating liquid-glass navigation: a frosted, saturated forest-green pill
+/// Floating liquid-glass navigation (liquid_glass_renderer): a refracting,
+/// green-tinted glass capsule
 /// (content scrolls visibly underneath it, `Scaffold.extendBody`) with a
 /// bright glass lens that glides to the selected tab with a slight jelly
 /// stretch. Inactive tabs are icons; the selected tab shows its label.
@@ -97,19 +99,34 @@ class _AppBottomNavBarState extends State<AppBottomNavBar>
         AppSpacing.gutter,
         inset + AppSpacing.navFloatGap,
       ),
-      child: LiquidGlass(
-        borderRadius: AppRadius.pillAll,
-        tint: c.navBar.withValues(alpha: dark ? 0.62 : 0.74),
-        shadows: c.shadowFloating,
-        child: SizedBox(
-          height: AppSpacing.navBarHeight,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: _barPadding),
-            child: LayoutBuilder(
-              builder: (context, constraints) => AnimatedBuilder(
-                animation: _ctl,
-                builder: (context, _) =>
-                    _buildTrack(context, constraints.maxWidth, dark),
+      // Real liquid glass (liquid_glass_renderer): refraction, bevel glint
+      // and frost from iOS 27 regular glass, tinted brand green. Falls back
+      // to FakeGlass automatically where Impeller / Flutter GPU isn't
+      // available.
+      child: LiquidGlassLayer(
+        settings: LiquidGlassSettings.ios27Regular(
+          brightness: dark ? Brightness.dark : Brightness.light,
+          tintAmount: 0.5,
+        ),
+        defaultAppearance: LiquidGlassAppearance.ios27Regular(
+          brightness: dark ? Brightness.dark : Brightness.light,
+          tint: c.navBar.withValues(alpha: dark ? 0.55 : 0.7),
+        ),
+        child: LiquidGlass(
+          shape: const LiquidRoundedSuperellipse(
+            borderRadius: AppSpacing.navBarHeight / 2,
+          ),
+          shadows: c.shadowFloating,
+          child: SizedBox(
+            height: AppSpacing.navBarHeight,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: _barPadding),
+              child: LayoutBuilder(
+                builder: (context, constraints) => AnimatedBuilder(
+                  animation: _ctl,
+                  builder: (context, _) =>
+                      _buildTrack(context, constraints.maxWidth, dark),
+                ),
               ),
             ),
           ),
@@ -152,7 +169,7 @@ class _AppBottomNavBarState extends State<AppBottomNavBar>
           width: math.max(0, lensWidth - 4 + stretch),
           top: (AppSpacing.navBarHeight - _lensHeight) / 2,
           height: _lensHeight,
-          child: LiquidGlass(
+          child: GlassSurface(
             backdrop: false,
             borderRadius: AppRadius.pillAll,
             tint: dark

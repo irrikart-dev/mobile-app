@@ -78,5 +78,10 @@
 				</array>
 			</dict>
 		</array>
-	</dict>
+		<!-- liquid_glass_renderer: Impeller + Flutter GPU (preview) for real glass. -->
+	<key>FLTEnableImpeller</key>
+	<true/>
+	<key>FLTEnableFlutterGPU</key>
+	<true/>
+</dict>
 </plist>

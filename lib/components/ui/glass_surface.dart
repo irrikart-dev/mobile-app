@@ -11,8 +11,8 @@ import 'package:flutter/material.dart';
 /// platform and Flutter version — no experimental GPU renderer required.
 /// One backdrop copy per instance: use it for a few floating elements
 /// (nav bar, floating buttons), never for list items.
-class LiquidGlass extends StatelessWidget {
-  const LiquidGlass({
+class GlassSurface extends StatelessWidget {
+  const GlassSurface({
     super.key,
     required this.child,
     required this.borderRadius,
@@ -41,7 +41,7 @@ class LiquidGlass extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
 
   /// False skips the backdrop blur (no extra GPU pass) — for glass drawn on
-  /// top of another [LiquidGlass], e.g. the nav bar's selection lens.
+  /// top of another [GlassSurface], e.g. the nav bar's selection lens.
   final bool backdrop;
 
   @override

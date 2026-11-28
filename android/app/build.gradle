@@ -44,10 +44,6 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = '17'
-    }
-
     sourceSets {
         main.java.srcDirs += 'src/main/kotlin'
     }
@@ -90,3 +86,11 @@ flutter {
 }
 
 dependencies {}
+
+// Kotlin 2.x: compiler options live on the kotlin extension (kotlinOptions
+// inside android {} was removed).
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}

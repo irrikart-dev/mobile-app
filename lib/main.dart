@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:irrikart/components/whatsapp_support_fab.dart';
 import 'package:irrikart/core/auth/auth_service.dart';
 import 'package:irrikart/core/startup/app_bootstrap.dart';
@@ -14,6 +17,9 @@ import 'package:irrikart/route/router.dart' as router;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Compile the liquid-glass shaders in parallel with startup (not awaited,
+  // so launch isn't delayed); the first frame or two may use FakeGlass.
+  unawaited(LiquidGlass.precache());
 
   // Decided before the first frame, while the native splash is still up —
   // so there's never a flash of onboarding/sign-in on the way to home.
