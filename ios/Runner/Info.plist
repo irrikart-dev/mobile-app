@@ -73,6 +73,8 @@
 				<key>CFBundleURLSchemes</key>
 				<array>
 					<string>com.googleusercontent.apps.505911392963-08udo5rs7uvp4tlrm86nds5onb80v7f9</string>
+					<!-- Firebase phone auth: reCAPTCHA fallback returns via the encoded iOS app ID. -->
+					<string>app-1-505911392963-ios-8da0a22a9238f6289bc076</string>
 				</array>
 			</dict>
 		</array>
