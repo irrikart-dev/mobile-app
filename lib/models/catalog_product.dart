@@ -107,6 +107,7 @@ class CatalogProduct {
     required this.imageUrl,
     this.images = const [],
     this.videoUrl,
+    this.manualUrl,
     this.variants = const [],
     required this.tagline,
     required this.description,
@@ -173,6 +174,9 @@ class CatalogProduct {
   /// YouTube URL for the PDP's demo-video slot, if the admin set one.
   final String? videoUrl;
 
+  /// Spec sheet / manual PDF (absolute URL), if the admin uploaded one.
+  final String? manualUrl;
+
   /// Every purchasable size/pack option. Always has at least one entry once
   /// loaded from the live API — [variantId]/[price]/[stockQty] mirror
   /// `variants.first` for screens that don't need the rest.
@@ -229,6 +233,7 @@ class CatalogProduct {
       imageUrl: json['imageUrl'] as String?,
       images: ((json['images'] as List?) ?? const []).cast<String>(),
       videoUrl: json['videoUrl'] as String?,
+      manualUrl: json['manualUrl'] as String?,
       variants: ((json['variants'] as List?) ?? const [])
           .map((e) => CatalogVariant.fromJson(e as Map<String, dynamic>))
           .toList(),

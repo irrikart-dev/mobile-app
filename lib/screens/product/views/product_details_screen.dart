@@ -14,6 +14,7 @@ import 'components/add_to_cart_bar.dart';
 import 'components/bulk_order_card.dart';
 import 'components/delivery_info_card.dart';
 import 'components/demo_video_card.dart';
+import 'components/manual_card.dart';
 import 'components/pdp_reviews_section.dart';
 import 'components/pdp_top_bar.dart';
 import 'components/product_gallery.dart';
@@ -283,6 +284,12 @@ class _ProductDetailsBody extends ConsumerWidget {
           title: 'Specifications',
           gap: AppSpacing.xs,
           child: SpecTable(specs: product.specs),
+        ),
+      if (product.manualUrl != null && product.manualUrl!.isNotEmpty)
+        _Section(
+          title: 'Product manual',
+          gap: AppSpacing.xs,
+          child: ManualCard(url: product.manualUrl!),
         ),
       _Section(
         title: 'Delivery & returns',
