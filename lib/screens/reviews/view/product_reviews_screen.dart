@@ -8,8 +8,8 @@ import 'components/review_tile.dart';
 import 'reviews_providers.dart';
 import 'write_review_sheet.dart';
 
-/// What the PDP hands this screen — just enough to fetch reviews and, if
-/// eligible, offer to write one.
+/// What the PDP hands this screen — just enough to fetch reviews and offer
+/// to write one.
 class ProductReviewsArgs {
   const ProductReviewsArgs({
     required this.productId,
@@ -29,14 +29,11 @@ class ProductReviewsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final reviewsAsync = ref.watch(productReviewsProvider(args.productId));
     final signedIn = ref.watch(isSignedInProvider);
-    final reviewable = signedIn
-        ? ref.watch(reviewableItemProvider(args.productId)).valueOrNull
-        : null;
 
     void openWriteSheet() => showWriteReviewSheet(
           context,
           productId: args.productId,
-          orderItem: reviewable!,
+          productName: args.productName,
           onSubmitted: () =>
               ref.invalidate(productReviewsProvider(args.productId)),
         );
@@ -60,11 +57,11 @@ class ProductReviewsScreen extends ConsumerWidget {
           child: reviews.isEmpty
               ? _EmptyReviews(
                   productName: args.productName,
-                  onWrite: reviewable == null ? null : openWriteSheet,
+                  onWrite: signedIn ? openWriteSheet : null,
                 )
               : _ReviewsList(
                   reviews: reviews,
-                  onWrite: reviewable == null ? null : openWriteSheet,
+                  onWrite: signedIn ? openWriteSheet : null,
                 ),
         ),
       ),
@@ -188,9 +185,8 @@ class _EmptyReviews extends StatelessWidget {
             icon: Icons.reviews_rounded,
             title: 'No reviews yet',
             message: onWrite == null
-                ? 'Be the first to share how $productName works for you once '
-                    'you have bought it.'
-                : 'You bought $productName — be the first to review it.',
+                ? 'Sign in to be the first to review $productName.'
+                : 'Be the first to share how $productName works for you.',
             actionLabel: onWrite == null ? null : 'Write a review',
             onAction: onWrite,
           ),

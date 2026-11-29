@@ -967,7 +967,7 @@ Returns at most the **latest 50 orders**, newest first. It is a plain array with
 | `returns[]` | Return requests on this order, newest first. Shape as in **Returns** |
 | `acceptedAt` | When the seller accepted. Null before |
 | `cancelledAt`, `cancelledBy`, `cancelReason` | Set when cancelled |
-| `items[].id` | **Order item id**. Use it as `orderItemId` when posting a review |
+| `items[].id` | **Order item id** |
 | `items[].unitPrice`, `totalPrice` | Frozen at checkout |
 | `items[].gstRate`, `hsnCode` | The product's GST % and HSN code as of checkout. `null` when not set |
 | `tax` | GST included in `amount`, split per rate: `{ total, lines: [{ rate, taxable, tax }] }`. Same maths as `POST /orders/quote`. Empty `lines` when no product had a rate |
@@ -1182,7 +1182,7 @@ UI suggestion: show a coupon field on the checkout screen. On a coupon error, sh
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | GET | `/reviews/product/:productId` | no | Approved reviews for a product, newest first |
-| POST | `/reviews` | yes | Review a purchased order item |
+| POST | `/reviews` | yes | Review a product (any signed-in user) |
 
 ### GET /reviews/product/:productId
 
@@ -1192,37 +1192,39 @@ UI suggestion: show a coupon field on the checkout screen. On a coupon error, sh
 {
   "success": true,
   "data": [
-    { "id": "cm2rev0001user0000000001", "rating": 5, "comment": "Good emitters, even flow across the plot.", "createdAt": "2026-10-15T14:22:03.000Z", "userName": "Ramesh Patil" }
+    { "id": "cm2rev0001user0000000001", "rating": 5, "comment": "Good emitters, even flow across the plot.", "createdAt": "2026-10-15T14:22:03.000Z", "userName": "Ramesh Patil", "purchaseLabel": "Bought 2 months ago" }
   ]
 }
 ```
 
-`comment` may be null. `userName` is the reviewer's name, or `"Verified buyer"` when they have none. For the summary, use `product.rating` and `product.reviewCount`.
+`comment` may be null. `userName` is the reviewer's name, or `"IrriKart customer"` when they have none. `purchaseLabel` is set when the reviewer has a paid order (`CONFIRMED`, `PACKED`, `SHIPPED` or `DELIVERED`) for the product, measured from their first such order: `Bought today`, `Bought a day ago`, `Bought 12 days ago`, `Bought a month ago`, `Bought 6 months ago`, `Bought a year ago`, `Bought 2 years ago`. It is `null` for non-buyers. The order date itself is never exposed. Show the label as-is above the review. For the summary, use `product.rating` and `product.reviewCount`.
 
 ### POST /reviews
 
 | Field | Type | Constraints |
 |---|---|---|
-| `orderItemId` | string | Required. `items[].id` from `GET /orders/:id` |
+| `productId` | string | Required. Product **id** |
 | `rating` | int | Required, 1 to 5 |
 | `comment` | string | Optional. Trimmed, max 1000 chars |
 
 ```json
-{ "orderItemId": "cm2oit0001line0000000001", "rating": 5, "comment": "Good emitters, even flow across the plot." }
+{ "productId": "cm2prd0001prod0000000001", "rating": 5, "comment": "Good emitters, even flow across the plot." }
 ```
 
-Eligibility: the item must be on the caller's own order, and that order must be `CONFIRMED`, `PACKED`, `SHIPPED` or `DELIVERED` (i.e. paid or COD-placed, and not cancelled). One review per order item. Reviews are published immediately (auto-approved), and the product and seller ratings update at once.
+Eligibility: any signed-in user, no purchase needed. One review per user per product. If the caller has bought the product, the review is linked to that purchase and gets a `purchaseLabel`. Reviews are published immediately (auto-approved), and the product and seller ratings update at once.
+
+App builds up to 1.2.0 send `orderItemId` (`items[].id` from `GET /orders/:id`) instead of `productId`. That is still accepted; the product is read off the order item.
 
 Response **201**: `{ "success": true, "data": null }`.
 
 | Status | Message | When |
 |---|---|---|
-| 400 | `Validation failed` | |
-| 404 | `Order item not found` | Unknown or not yours |
-| 400 | `This order has not been paid yet` | Order `PLACED`, `PAYMENT_FAILED`, `CANCELLED` or `RETURNED` |
-| 409 | `You already reviewed this item` | |
+| 400 | `Validation failed` | Missing `productId`, bad rating |
+| 404 | `Product not found` | Unknown `productId` |
+| 404 | `Order item not found` | `orderItemId` unknown or not yours (old builds) |
+| 409 | `You already reviewed this product` | |
 
-The order API doesn't say whether an item has already been reviewed. Treat 409 as "already reviewed" and disable the button.
+Treat 409 as "already reviewed" and disable the button.
 
 ---
 

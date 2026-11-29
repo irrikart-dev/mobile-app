@@ -10,7 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:irrikart/core/auth/auth_service.dart';
 import 'package:irrikart/models/cart_state.dart';
 import 'package:irrikart/models/catalog_data.dart';
-import 'package:irrikart/models/order_data.dart';
 import 'package:irrikart/models/review_data.dart';
 import 'package:irrikart/screens/product/views/product_details_screen.dart';
 import 'package:irrikart/screens/product/views/product_returns_screen.dart';
@@ -76,6 +75,7 @@ final _reviews = [
         'real time saver — no tools needed. Installed six of these.',
     userName: 'Ramesh Patil',
     createdAt: DateTime(2026, 9, 28),
+    purchaseLabel: 'Bought 2 months ago',
   ),
   ProductReview(
     id: 'r2',
@@ -200,20 +200,6 @@ void main() {
         overrides: [
           ..._overrides,
           isSignedInProvider.overrideWithValue(true),
-          reviewableItemProvider.overrideWith(
-            (ref, id) async => const OrderItem(
-              id: 'oi1',
-              variantId: 'v1',
-              productId: 'p',
-              name: 'RPS Select',
-              slug: 'rps-select',
-              image: null,
-              sku: 'RPS',
-              quantity: 1,
-              unitPrice: 1619,
-              totalPrice: 1619,
-            ),
-          ),
         ],
         before: _settle,
       );

@@ -4,9 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/network/api_client.dart';
 import '../core/network/api_envelope.dart';
 
-/// One published review, from `GET /reviews/product/{productId}`. Auto-
-/// approved server-side — there is no moderation queue yet, so every
-/// submitted review shows up here.
+/// One published review, from `GET /reviews/product/{productId}`. Live on
+/// submit; staff can hide it later from the admin panel.
 class ProductReview {
   const ProductReview({
     required this.id,
@@ -14,6 +13,7 @@ class ProductReview {
     required this.comment,
     required this.userName,
     required this.createdAt,
+    this.purchaseLabel,
   });
 
   final String id;
@@ -22,12 +22,17 @@ class ProductReview {
   final String userName;
   final DateTime createdAt;
 
+  /// "Bought 2 months ago" when the reviewer bought the product — coarse by
+  /// design, the API never sends the order date. Null for non-buyers.
+  final String? purchaseLabel;
+
   factory ProductReview.fromJson(Map<String, dynamic> json) {
     return ProductReview(
       id: json['id'] as String,
       rating: (json['rating'] as num).toInt(),
       comment: json['comment'] as String?,
-      userName: json['userName'] as String? ?? 'Verified buyer',
+      userName: json['userName'] as String? ?? 'IrriKart customer',
+      purchaseLabel: json['purchaseLabel'] as String?,
       createdAt:
           DateTime.tryParse(json['createdAt'] as String? ?? '')?.toLocal() ??
               DateTime.now(),
@@ -47,13 +52,10 @@ class ReviewsRepository {
             .toList(),
       );
 
-  /// Gated server-side to a paid order item the caller owns, one review per
-  /// item — a 400/409 here means "not paid yet" / "already reviewed",
-  /// respectively. See `docs/app-checkout-payment-api-contract.md` §reviews
-  /// once that section exists; for now the two failure cases are exactly
-  /// those two status codes.
+  /// Any signed-in user, one review per product — 409 means "already
+  /// reviewed". The server links it to the caller's purchase, if any.
   Future<void> submit({
-    required String orderItemId,
+    required String productId,
     required int rating,
     String? comment,
   }) =>
@@ -61,7 +63,7 @@ class ReviewsRepository {
         () => _dio.post<dynamic>(
           '/reviews',
           data: {
-            'orderItemId': orderItemId,
+            'productId': productId,
             'rating': rating,
             if (comment != null && comment.trim().isNotEmpty)
               'comment': comment.trim(),

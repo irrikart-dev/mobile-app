@@ -3,16 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../components/ui/ui.dart';
 import '../../../core/network/api_envelope.dart';
-import '../../../models/order_data.dart';
 import '../../../models/review_data.dart';
 
-/// Opens the write-review sheet for a specific paid order item.
+/// Opens the write-review sheet for a product (no purchase needed).
 /// [onSubmitted] refreshes the caller's review list — the sheet doesn't know
 /// how the list is fetched, just that a review landed.
 Future<void> showWriteReviewSheet(
   BuildContext context, {
   required String productId,
-  required OrderItem orderItem,
+  required String productName,
   required VoidCallback onSubmitted,
 }) async {
   final submitted = await showAppSheet<bool>(
@@ -20,7 +19,7 @@ Future<void> showWriteReviewSheet(
     title: 'Write a review',
     builder: (_) => WriteReviewSheet(
       productId: productId,
-      orderItem: orderItem,
+      productName: productName,
       onSubmitted: onSubmitted,
     ),
   );
@@ -33,12 +32,12 @@ class WriteReviewSheet extends ConsumerStatefulWidget {
   const WriteReviewSheet({
     super.key,
     required this.productId,
-    required this.orderItem,
+    required this.productName,
     required this.onSubmitted,
   });
 
   final String productId;
-  final OrderItem orderItem;
+  final String productName;
   final VoidCallback onSubmitted;
 
   @override
@@ -64,7 +63,7 @@ class _WriteReviewSheetState extends ConsumerState<WriteReviewSheet> {
 
   String _errorMessage(Object e) {
     if (e is ApiException && e.isConflict) {
-      return 'You have already reviewed this item.';
+      return 'You have already reviewed this product.';
     }
     return friendlyError(e);
   }
@@ -81,7 +80,7 @@ class _WriteReviewSheetState extends ConsumerState<WriteReviewSheet> {
     });
     try {
       await ref.read(reviewsRepositoryProvider).submit(
-            orderItemId: widget.orderItem.id,
+            productId: widget.productId,
             rating: _rating,
             comment: _commentController.text,
           );
@@ -104,7 +103,7 @@ class _WriteReviewSheetState extends ConsumerState<WriteReviewSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            widget.orderItem.name,
+            widget.productName,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: context.text.bodySecondary,

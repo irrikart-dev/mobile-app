@@ -629,7 +629,7 @@ class _OrderItemRow extends StatelessWidget {
       shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
       builder: (_) => WriteReviewSheet(
         productId: item.productId,
-        orderItem: item,
+        productName: item.name,
         onSubmitted: () {
           if (context.mounted) {
             AppSnack.success(context, 'Thanks! Your review was submitted.');

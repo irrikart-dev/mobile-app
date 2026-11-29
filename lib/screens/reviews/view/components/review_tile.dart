@@ -4,7 +4,8 @@ import 'package:intl/intl.dart';
 import '../../../../components/ui/ui.dart';
 import '../../../../models/review_data.dart';
 
-/// One review, flat: initials avatar, name + date, stars, then the comment.
+/// One review, flat: "Bought … ago" label (buyers only), initials avatar,
+/// name + date, stars, then the comment.
 /// No frame — lists separate tiles with hairline dividers.
 class ReviewTile extends StatelessWidget {
   const ReviewTile({
@@ -45,6 +46,19 @@ class ReviewTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (review.purchaseLabel != null) ...[
+            Row(
+              children: [
+                Icon(Icons.verified_rounded, size: 14, color: c.primary),
+                const SizedBox(width: AppSpacing.xs),
+                Text(
+                  review.purchaseLabel!,
+                  style: context.text.caption.copyWith(color: c.primary),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
           Row(
             children: [
               Container(
