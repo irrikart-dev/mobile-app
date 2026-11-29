@@ -224,15 +224,17 @@ class _ViewerButton extends StatelessWidget {
     const fg = Colors.white;
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: fg.withValues(alpha: 0.14),
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox.square(
-            dimension: 44,
-            child: Icon(icon, color: fg, size: 22),
+      child: AppGlass(
+        tint: Colors.black.withValues(alpha: 0.25),
+        shadows: const [],
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox.square(
+              dimension: 44,
+              child: Icon(icon, color: fg, size: 22),
+            ),
           ),
         ),
       ),

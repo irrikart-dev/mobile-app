@@ -236,15 +236,10 @@ class _SearchHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlaps) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: background,
-        border: Border(
-          bottom: BorderSide(
-            color: overlaps ? divider : background,
-          ),
-        ),
-      ),
+    // Transparent once content scrolls under it, so products pass visibly
+    // behind the floating glass search pill.
+    return ColoredBox(
+      color: overlaps ? Colors.transparent : background,
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.gutter,

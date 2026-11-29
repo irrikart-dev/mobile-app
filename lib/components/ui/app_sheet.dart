@@ -4,8 +4,10 @@ import '../../core/theme/tokens/radius_tokens.dart';
 import '../../core/theme/tokens/spacing_tokens.dart';
 import '../../core/utils/context_ext.dart';
 import 'app_button.dart';
+import 'app_glass.dart';
 
-/// Opens the app's standard bottom sheet: drag handle, optional title row
+/// Opens the app's standard bottom sheet — a floating liquid-glass card
+/// over the dimmed page: drag handle, optional title row
 /// with a close button, keyboard-aware padding, and a max height of 90% of
 /// the screen (content scrolls beyond that).
 Future<T?> showAppSheet<T>(
@@ -25,7 +27,9 @@ Future<T?> showAppSheet<T>(
     isScrollControlled: true,
     useSafeArea: true,
     useRootNavigator: true,
-    shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
+    // The sheet itself is a floating liquid-glass card (below).
+    backgroundColor: Colors.transparent,
+    elevation: 0,
     builder: (sheetContext) {
       final maxHeight = MediaQuery.sizeOf(sheetContext).height * 0.9;
       final body = Padding(padding: padding, child: builder(sheetContext));
@@ -37,17 +41,22 @@ Future<T?> showAppSheet<T>(
           constraints: BoxConstraints(maxHeight: maxHeight),
           child: SafeArea(
             top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const _Handle(),
-                if (title != null) _SheetTitle(title: title),
-                if (scrollable)
-                  Flexible(child: SingleChildScrollView(child: body))
-                else
-                  Flexible(child: body),
-              ],
+            minimum: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+            child: AppGlass(
+              radius: AppRadius.xl,
+              tintAlpha: 0.88,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const _Handle(),
+                  if (title != null) _SheetTitle(title: title),
+                  if (scrollable)
+                    Flexible(child: SingleChildScrollView(child: body))
+                  else
+                    Flexible(child: body),
+                ],
+              ),
             ),
           ),
         ),

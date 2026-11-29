@@ -223,6 +223,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     return Scaffold(
       backgroundColor: c.background,
+      // The page scrolls behind the floating glass Pay footer.
+      extendBody: true,
       appBar: const AppTopBar(title: 'Checkout'),
       body: cartAsync.when(
         loading: () => const _CheckoutSkeleton(),
@@ -252,7 +254,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             );
           }
           return ListView(
-            padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+            padding: EdgeInsets.only(
+              bottom: StickyFooter.clearance + context.bottomInset,
+            ),
             children: [
               if (short)
                 Padding(

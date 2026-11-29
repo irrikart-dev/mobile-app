@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 import '../core/auth/auth_service.dart';
+import 'ui/app_glass.dart';
 import '../core/theme/tokens/spacing_tokens.dart';
 import '../core/utils/whatsapp_launcher.dart';
 import '../entry_point_tab.dart';
@@ -72,21 +73,29 @@ class WhatsAppSupportFab extends ConsumerWidget {
               child: Semantics(
                 button: true,
                 label: 'Chat with IrriKart support on WhatsApp',
-                child: Material(
-                  color: _whatsAppGreen,
-                  shape: const CircleBorder(),
-                  elevation: 3,
-                  shadowColor: Colors.black38,
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: () => openWhatsAppSupport(context),
-                    child: const SizedBox.square(
-                      dimension: 52,
-                      child: Center(
-                        child: HugeIcon(
-                          icon: HugeIcons.strokeRoundedWhatsapp,
-                          color: Colors.white,
-                          size: 26,
+                // WhatsApp-green liquid glass bubble.
+                child: AppGlass(
+                  tint: _whatsAppGreen.withValues(alpha: 0.85),
+                  shadows: const [
+                    BoxShadow(
+                      color: Color(0x40000000),
+                      blurRadius: 14,
+                      offset: Offset(0, 6),
+                    ),
+                  ],
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => openWhatsAppSupport(context),
+                      child: const SizedBox.square(
+                        dimension: 54,
+                        child: Center(
+                          child: HugeIcon(
+                            icon: HugeIcons.strokeRoundedWhatsapp,
+                            color: Colors.white,
+                            size: 26,
+                          ),
                         ),
                       ),
                     ),

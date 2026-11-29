@@ -84,9 +84,12 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       // every tab's tree alive and rebuilding while offstage. A bottom bar
       // that is just another child in the body's layout avoids the special
       // measurement path Scaffold uses for its bottom slot.
-      body: Column(
+      // Stack, not Scaffold's bottomNavigationBar slot (CartScreen lives in
+      // the shell's IndexedStack — see _CartBottomBar): the list fills the
+      // screen and scrolls *behind* the floating glass footer.
+      body: Stack(
         children: [
-          Expanded(
+          Positioned.fill(
             child: cartAsync.when(
               skipLoadingOnRefresh: true,
               loading: () => const CartLinesSkeleton(),
@@ -107,10 +110,21 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                       cart: cart,
                       snackContext: context,
                       onRefresh: () => _pullRefresh(ref),
+                      bottomPadding: StickyFooter.clearance +
+                          MediaQuery.paddingOf(context).bottom +
+                          (standalone
+                              ? 0
+                              : AppSpacing.navBarHeight +
+                                  AppSpacing.navFloatGap),
                     ),
             ),
           ),
-          _CartBottomBar(standalone: standalone),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _CartBottomBar(standalone: standalone),
+          ),
         ],
       ),
     );
@@ -133,9 +147,11 @@ class _CartList extends ConsumerWidget {
     required this.cart,
     required this.onRefresh,
     required this.snackContext,
+    required this.bottomPadding,
   });
 
   final Cart cart;
+  final double bottomPadding;
 
   /// The screen's own context — outlives this list, which unmounts the
   /// moment the last line is removed (and the Undo snack still needs one).
@@ -151,11 +167,11 @@ class _CartList extends ConsumerWidget {
       color: c.primary,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(
+        padding: EdgeInsets.fromLTRB(
           AppSpacing.gutter,
           AppSpacing.xs,
           AppSpacing.gutter,
-          AppSpacing.lg,
+          bottomPadding,
         ),
         children: [
           for (var i = 0; i < cart.items.length; i++) ...[

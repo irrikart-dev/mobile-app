@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/theme/tokens/radius_tokens.dart';
 import '../../core/theme/tokens/spacing_tokens.dart';
 import '../../core/utils/context_ext.dart';
+import 'app_glass.dart';
 
 /// Labelled form field. The label sits above the input (not floating inside
 /// it) — easier to scan on long forms like the address editor.
@@ -135,46 +136,54 @@ class AppSearchField extends StatelessWidget {
       borderRadius: AppRadius.pillAll,
       borderSide: BorderSide.none,
     );
-    return SizedBox(
-      height: 50,
-      child: TextField(
-        controller: controller,
-        focusNode: focusNode,
-        readOnly: readOnly,
-        autofocus: autofocus,
-        onTap: onTap,
-        onChanged: onChanged,
-        onSubmitted: onSubmitted,
-        textInputAction: TextInputAction.search,
-        style: context.text.body,
-        decoration: InputDecoration(
-          hintText: hint,
-          isDense: true,
-          contentPadding: const EdgeInsets.symmetric(vertical: 12),
-          fillColor: c.tint,
-          prefixIcon: Padding(
-            padding: const EdgeInsets.only(left: 6),
-            child: Icon(Icons.search_rounded, color: c.textSecondary, size: 22),
-          ),
-          suffixIcon: onClear == null || controller == null
-              ? null
-              : ListenableBuilder(
-                  listenable: controller!,
-                  builder: (context, _) => controller!.text.isNotEmpty
-                          ? IconButton(
-                              icon: Icon(
-                                Icons.close_rounded,
-                                size: 20,
-                                color: c.textMuted,
-                              ),
-                              onPressed: onClear,
-                            )
-                          : const SizedBox.shrink(),
-                ),
-          border: border,
-          enabledBorder: border,
-          focusedBorder: border.copyWith(
-            borderSide: BorderSide(color: c.primary, width: 1.4),
+    // Liquid-glass pill: whatever scrolls behind (Home's pinned header,
+    // the search results) refracts through it.
+    return AppGlass(
+      radius: 25,
+      tint: c.tint.withValues(alpha: 0.7),
+      shadows: const [],
+      child: SizedBox(
+        height: 50,
+        child: TextField(
+          controller: controller,
+          focusNode: focusNode,
+          readOnly: readOnly,
+          autofocus: autofocus,
+          onTap: onTap,
+          onChanged: onChanged,
+          onSubmitted: onSubmitted,
+          textInputAction: TextInputAction.search,
+          style: context.text.body,
+          decoration: InputDecoration(
+            hintText: hint,
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(vertical: 12),
+            fillColor: Colors.transparent,
+            prefixIcon: Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child:
+                  Icon(Icons.search_rounded, color: c.textSecondary, size: 22),
+            ),
+            suffixIcon: onClear == null || controller == null
+                ? null
+                : ListenableBuilder(
+                    listenable: controller!,
+                    builder: (context, _) => controller!.text.isNotEmpty
+                        ? IconButton(
+                            icon: Icon(
+                              Icons.close_rounded,
+                              size: 20,
+                              color: c.textMuted,
+                            ),
+                            onPressed: onClear,
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+            border: border,
+            enabledBorder: border,
+            focusedBorder: border.copyWith(
+              borderSide: BorderSide(color: c.primary, width: 1.4),
+            ),
           ),
         ),
       ),

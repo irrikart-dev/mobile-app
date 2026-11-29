@@ -27,11 +27,11 @@ class AddressesScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: c.background,
+      extendBody: true,
       appBar: AppTopBar(
         title: _isPicker ? 'Choose delivery address' : 'Saved addresses',
-        subtitle: hasList
-            ? (count == 1 ? '1 address' : '$count addresses')
-            : null,
+        subtitle:
+            hasList ? (count == 1 ? '1 address' : '$count addresses') : null,
       ),
       bottomNavigationBar: hasList
           ? _BottomBar(
@@ -57,11 +57,12 @@ class AddressesScreen extends ConsumerWidget {
                     ref.read(addressControllerProvider.notifier).refresh(),
                 child: ListView.separated(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(
+                  padding: EdgeInsets.fromLTRB(
                     AppSpacing.gutter,
                     0,
                     AppSpacing.gutter,
-                    AppSpacing.lg,
+                    // Clears the floating glass "Add new address" bar.
+                    110 + MediaQuery.paddingOf(context).bottom,
                   ),
                   itemCount: value.length,
                   separatorBuilder: (_, __) =>
@@ -83,42 +84,20 @@ class AddressesScreen extends ConsumerWidget {
   }
 }
 
-/// Canvas-coloured sticky bar; a soft upward shadow separates it from the
-/// list scrolling beneath.
+/// Floating liquid-glass sticky bar; the list scrolls visibly behind it.
 class _BottomBar extends StatelessWidget {
   const _BottomBar({required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.background,
-        boxShadow: [
-          for (final s in c.shadowRaised)
-            BoxShadow(
-              color: s.color,
-              blurRadius: s.blurRadius,
-              offset: Offset(0, -s.offset.dy / 4),
-            ),
-        ],
-      ),
-      child: SafeArea(
+  Widget build(BuildContext context) => SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.gutter,
-            AppSpacing.smd,
-            AppSpacing.gutter,
-            AppSpacing.smd,
-          ),
+        child: GlassFooter(
+          padding: const EdgeInsets.all(10),
           child: child,
         ),
-      ),
-    );
-  }
+      );
 }
 
 /// One address on the canvas: name + Default pill, phone, address, then
@@ -168,7 +147,8 @@ class _AddressRowState extends ConsumerState<_AddressRow> {
         success: 'Default address updated',
       );
 
-  Future<void> _run(Future<void> Function() action, {required String success}) async {
+  Future<void> _run(Future<void> Function() action,
+      {required String success}) async {
     setState(() => _busy = true);
     // Grab the messenger context before the row may be removed (delete).
     final messengerContext = Navigator.of(context).context;

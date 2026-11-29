@@ -12,6 +12,7 @@ export '../../core/theme/tokens/spacing_tokens.dart';
 export '../../core/utils/context_ext.dart';
 export 'app_button.dart';
 export 'app_card.dart';
+export 'app_glass.dart';
 export 'app_chip.dart';
 export 'app_sheet.dart';
 export 'app_text_field.dart';

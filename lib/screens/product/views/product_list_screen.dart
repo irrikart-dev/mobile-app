@@ -250,6 +250,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
               background: c.background,
               divider: c.divider,
               child: ChipRow(
+                glass: true,
                 children: [
                   AppChip(
                     label: _filter.sort.chipLabel,
@@ -337,13 +338,10 @@ class _FilterBarDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlaps) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: background,
-        border: Border(
-          bottom: BorderSide(color: overlaps ? divider : background),
-        ),
-      ),
+    // Transparent once the grid scrolls under it: products pass visibly
+    // behind the floating glass chips.
+    return ColoredBox(
+      color: overlaps ? Colors.transparent : background,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.smd),
         child: child,

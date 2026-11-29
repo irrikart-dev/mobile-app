@@ -103,7 +103,6 @@ class _AddToCartBarState extends ConsumerState<AddToCartBar> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     final variant = widget.variant;
     final buyable = variant.buyable;
     final total = formatInr(variant.price * widget.qty);
@@ -128,53 +127,30 @@ class _AddToCartBarState extends ConsumerState<AddToCartBar> {
                 onPressed: _addToCart,
               );
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.background,
-        boxShadow: c.shadowRaised,
-      ),
-      child: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.only(bottom: AppSpacing.smd),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.mdPlus,
-            AppSpacing.smd,
-            AppSpacing.mdPlus,
-            AppSpacing.xs,
-          ),
-          child: Row(
-            children: [
-              if (buyable) ...[
-                // The stepper is a 40pt sage pill; seat it in a sage pill as
-                // tall as the CTA so the two read as one matched row.
-                Container(
-                  height: AppButtonSize.lg.height,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xs + 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: c.tint,
-                    borderRadius: AppRadius.pillAll,
-                  ),
-                  alignment: Alignment.center,
-                  child: QuantityStepper(
-                    value: widget.qty,
-                    max: widget.maxQty,
-                    busy: _busy,
-                    onChanged: widget.onQtyChanged,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.smd),
-              ],
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: AppDurations.fast,
-                  child: action,
-                ),
+    // Floating liquid-glass bar; the product page scrolls behind it.
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: AppSpacing.xs),
+      child: GlassFooter(
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+        child: Row(
+          children: [
+            if (buyable) ...[
+              QuantityStepper(
+                value: widget.qty,
+                max: widget.maxQty,
+                busy: _busy,
+                onChanged: widget.onQtyChanged,
               ),
+              const SizedBox(width: AppSpacing.smd),
             ],
-          ),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: AppDurations.fast,
+                child: action,
+              ),
+            ),
+          ],
         ),
       ),
     );

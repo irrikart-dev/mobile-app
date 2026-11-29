@@ -337,29 +337,30 @@ class _SlideCard extends StatelessWidget {
                     ),
                   ),
                   const Spacer(),
-                  Container(
-                    height: 36,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                    ),
-                    decoration: BoxDecoration(
-                      color: fg,
-                      borderRadius: AppRadius.pillAll,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          slide.cta,
-                          style: context.text.label.copyWith(color: deeper),
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Icon(
-                          Icons.arrow_forward_rounded,
-                          size: AppIconSize.xs + 2,
-                          color: deeper,
-                        ),
-                      ],
+                  AppGlass(
+                    radius: 18,
+                    tint: fg.withValues(alpha: 0.82),
+                    shadows: const [],
+                    child: Container(
+                      height: 36,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            slide.cta,
+                            style: context.text.label.copyWith(color: deeper),
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Icon(
+                            Icons.arrow_forward_rounded,
+                            size: AppIconSize.xs + 2,
+                            color: deeper,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -447,7 +448,5 @@ class _SlideArt extends StatelessWidget {
 /// Same hue, lower lightness — keeps the gradient brand-true in both themes.
 Color _darken(Color color, double amount) {
   final hsl = HSLColor.fromColor(color);
-  return hsl
-      .withLightness((hsl.lightness - amount).clamp(0.0, 1.0))
-      .toColor();
+  return hsl.withLightness((hsl.lightness - amount).clamp(0.0, 1.0)).toColor();
 }

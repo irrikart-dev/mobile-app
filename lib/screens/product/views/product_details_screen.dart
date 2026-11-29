@@ -355,13 +355,16 @@ class _ProductDetailsBody extends ConsumerWidget {
             const SizedBox(height: AppSpacing.md),
             _RelatedRail(products: related),
           ],
-          const SizedBox(height: AppSpacing.xl),
+          // Clears the floating glass Add-to-cart bar.
+          SizedBox(height: 110 + MediaQuery.paddingOf(context).bottom),
         ],
       ),
     );
 
     return Scaffold(
       backgroundColor: c.background,
+      // The page scrolls behind the floating glass Add-to-cart bar.
+      extendBody: true,
       bottomNavigationBar: AddToCartBar(
         product: product,
         variant: variant,

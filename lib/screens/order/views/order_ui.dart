@@ -278,37 +278,22 @@ class Hairline extends StatelessWidget {
       );
 }
 
-/// White sticky footer that floats over scrolled content: no top border,
-/// just the raised shadow. [bottom] is the space below the content (system
-/// inset, plus the floating nav when inside the tab shell).
+/// Sticky action footer: a floating liquid-glass card the page scrolls
+/// behind. [bottom] is the space below it (system inset, plus the floating
+/// nav when inside the tab shell). Screens using it set
+/// `Scaffold.extendBody` and pad their scroll view by [StickyFooter.clearance].
 class StickyFooter extends StatelessWidget {
   const StickyFooter({super.key, required this.child, required this.bottom});
 
   final Widget child;
   final double bottom;
 
+  /// Bottom padding a scroll view needs so its last item clears the footer.
+  static const double clearance = 120;
+
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.surface,
-        boxShadow: c.shadowRaised,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppRadius.lg),
-        ),
-      ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.gutter,
-          AppSpacing.md,
-          AppSpacing.gutter,
-          AppSpacing.smd + bottom,
-        ),
-        child: child,
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      GlassFooter(bottom: bottom, child: child);
 }
 
 /// Lets a centered state view (empty/filtered-out) still be pulled to

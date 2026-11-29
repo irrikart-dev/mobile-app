@@ -77,14 +77,15 @@ class _ThanksForOrderScreenState extends ConsumerState<ThanksForOrderScreen>
       },
       child: Scaffold(
         backgroundColor: c.background,
+        extendBody: true,
         body: SafeArea(
           bottom: false,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(
+            padding: EdgeInsets.fromLTRB(
               AppSpacing.gutter,
               AppSpacing.xxl,
               AppSpacing.gutter,
-              AppSpacing.lg,
+              StickyFooter.clearance + MediaQuery.paddingOf(context).bottom,
             ),
             children: [
               Center(

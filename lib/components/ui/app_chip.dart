@@ -5,6 +5,7 @@ import '../../core/theme/tokens/duration_tokens.dart';
 import '../../core/theme/tokens/radius_tokens.dart';
 import '../../core/theme/tokens/spacing_tokens.dart';
 import '../../core/utils/context_ext.dart';
+import 'app_glass.dart';
 
 /// Pill chip for filters, sort and choices (variant sizes, popular
 /// searches). [dropdown] adds a caret for chips that open a sheet.
@@ -34,7 +35,8 @@ class AppChip extends StatelessWidget {
         : selected
             ? c.textOnPrimary
             : c.textPrimary;
-    return Material(
+    final glass = _GlassChips.of(context);
+    final chip = Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: enabled && onTap != null
@@ -50,7 +52,7 @@ class AppChip extends StatelessWidget {
           height: 38,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            color: selected ? c.primary : c.tint,
+            color: glass ? Colors.transparent : (selected ? c.primary : c.tint),
             borderRadius: AppRadius.pillAll,
           ),
           child: Row(
@@ -76,18 +78,43 @@ class AppChip extends StatelessWidget {
         ),
       ),
     );
+    if (!glass) return chip;
+    // Liquid-glass chip: selected ones are tinted brand green.
+    return AppGlass(
+      radius: 19,
+      tint: selected
+          ? c.primary.withValues(alpha: 0.88)
+          : c.surface.withValues(alpha: 0.5),
+      shadows: const [],
+      child: chip,
+    );
   }
 }
 
+/// Marks a subtree whose [AppChip]s render as liquid glass.
+class _GlassChips extends InheritedWidget {
+  const _GlassChips({required super.child});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_GlassChips>() != null;
+
+  @override
+  bool updateShouldNotify(_GlassChips oldWidget) => false;
+}
+
 /// Horizontally scrolling chip row with page-gutter padding.
+///
+/// [glass] renders the chips as liquid glass sharing one backdrop sample —
+/// for chip rows that float over scrolling content.
 class ChipRow extends StatelessWidget {
-  const ChipRow({super.key, required this.children});
+  const ChipRow({super.key, required this.children, this.glass = false});
 
   final List<Widget> children;
+  final bool glass;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    final row = SizedBox(
       height: 36,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
@@ -97,5 +124,7 @@ class ChipRow extends StatelessWidget {
         itemBuilder: (_, i) => children[i],
       ),
     );
+    if (!glass) return row;
+    return AppGlassLayer(child: _GlassChips(child: row));
   }
 }
