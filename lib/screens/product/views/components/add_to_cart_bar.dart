@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../components/product/add_to_cart.dart';
 import '../../../../components/ui/ui.dart';
 import '../../../../core/network/api_envelope.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../models/cart_state.dart';
 import '../../../../models/catalog_product.dart';
 import '../../../../route/route_constants.dart';
 
@@ -58,14 +58,16 @@ class _AddToCartBarState extends ConsumerState<AddToCartBar> {
   /// Optimistic: the cart updates and "Go to cart" shows on the same frame;
   /// the server call runs behind it and is rolled back with a message if it
   /// fails. Price and stock are re-validated by the server at add and again
-  /// at checkout, so no separate live re-read is needed first.
+  /// at checkout, so no separate live re-read is needed first. Goes through
+  /// [addToCart] for the one-seller-per-cart prompt.
   Future<void> _addToCart() async {
     if (_busy) return;
     final variant = widget.variant;
     if (!variant.buyable) return;
-    final pending = ref
-        .read(cartControllerProvider.notifier)
-        .add(variant.id, quantity: widget.qty);
+    // addToCart applies the optimistic cart update synchronously, then
+    // handles the "items from another seller" conflict (offer a new cart).
+    final pending =
+        addToCart(context, ref, variant.id, quantity: widget.qty);
     unawaited(HapticFeedback.mediumImpact());
     setState(() {
       _busy = true;
@@ -79,7 +81,9 @@ class _AddToCartBarState extends ConsumerState<AddToCartBar> {
       onAction: widget.onGoToCart,
     );
     try {
-      await pending;
+      final added = await pending;
+      // Declined starting a new cart for a different seller.
+      if (!added && mounted) setState(() => _added = false);
     } on AuthRequiredException {
       if (!mounted) return;
       setState(() => _added = false);

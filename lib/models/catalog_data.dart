@@ -220,8 +220,21 @@ class CatalogData {
     return null;
   }
 
-  List<CatalogProduct> productsInCategory(String categoryId) =>
-      products.where((p) => p.category == categoryId).toList();
+  /// Categories shown on Home and the Categories tab. A sub-category whose
+  /// parent is missing counts as top-level, so it never disappears.
+  List<CatalogCategory> get topCategories => categories
+      .where((c) => c.parentId == null || categoryById(c.parentId!) == null)
+      .toList();
+
+  /// [categoryId]'s sub-categories, in API order (by name).
+  List<CatalogCategory> subcategoriesOf(String categoryId) =>
+      categories.where((c) => c.parentId == categoryId).toList();
+
+  /// Products filed under [categoryId] or any of its sub-categories.
+  List<CatalogProduct> productsInCategory(String categoryId) {
+    final ids = {categoryId, for (final c in subcategoriesOf(categoryId)) c.id};
+    return products.where((p) => ids.contains(p.category)).toList();
+  }
 
   List<CatalogProduct> search(String query) {
     final q = query.trim().toLowerCase();
@@ -458,5 +471,53 @@ final brandsProvider = FutureProvider<List<CatalogBrand>>((ref) async {
     debugPrint('IrriKart: brands unavailable ($error) — deriving locally.');
     final data = await ref.watch(catalogDataProvider.future);
     return data.derivedBrands;
+  }
+});
+
+/// A home hero banner from `GET /catalog/banners`, managed in the admin
+/// dashboard. [link] is an app route (see `openAppLink`), not a web URL.
+class PromoBanner {
+  const PromoBanner({
+    required this.id,
+    required this.title,
+    this.eyebrow = '',
+    this.subtitle = '',
+    this.ctaLabel = '',
+    this.link,
+    this.imageUrl,
+  });
+
+  final String id;
+  final String eyebrow;
+  final String title;
+  final String subtitle;
+  final String ctaLabel;
+  final String? link;
+  final String? imageUrl;
+
+  factory PromoBanner.fromJson(Map<String, dynamic> json) => PromoBanner(
+        id: json['id'] as String,
+        eyebrow: json['eyebrow'] as String? ?? '',
+        title: json['title'] as String? ?? '',
+        subtitle: json['subtitle'] as String? ?? '',
+        ctaLabel: json['ctaLabel'] as String? ?? '',
+        link: json['link'] as String?,
+        imageUrl: json['imageUrl'] as String?,
+      );
+}
+
+/// Active banners in display order. Empty on any failure, which keeps the
+/// built-in slides.
+final promoBannersProvider = FutureProvider<List<PromoBanner>>((ref) async {
+  try {
+    return await apiRequest(
+      () => ref.watch(dioProvider).get<dynamic>('/catalog/banners'),
+      (data) => (data as List)
+          .map((e) => PromoBanner.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  } catch (error) {
+    debugPrint('IrriKart: banners unavailable ($error) — using built-ins.');
+    return const [];
   }
 });

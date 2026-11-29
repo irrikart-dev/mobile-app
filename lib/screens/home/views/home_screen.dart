@@ -9,6 +9,7 @@ import '../../../entry_point_tab.dart';
 import '../../../models/catalog_category.dart';
 import '../../../models/catalog_data.dart';
 import '../../../models/catalog_product.dart';
+import '../../../models/notification_data.dart';
 import '../../../models/wishlist_state.dart';
 import '../../../route/route_constants.dart';
 import 'components/home_banner.dart';
@@ -23,7 +24,7 @@ typedef _Rail = ({CatalogCategory category, List<CatalogProduct> products});
 /// with the most buyable products, best first.
 List<_Rail> _topCategoryRails(CatalogData data, {int count = 2}) {
   final rails = <_Rail>[];
-  for (final category in data.categories) {
+  for (final category in data.topCategories) {
     final products =
         data.productsInCategory(category.id).where((p) => p.buyable).toList();
     if (products.length >= 2) {
@@ -66,6 +67,8 @@ class HomeScreen extends ConsumerWidget {
   Future<void> _refresh(WidgetRef ref) async {
     ref
       ..invalidate(catalogDataProvider)
+      ..invalidate(promoBannersProvider)
+      ..invalidate(unreadNotificationsProvider)
       ..invalidate(serverRecentlyViewedProvider);
     try {
       await ref.read(catalogDataProvider.future);
@@ -173,7 +176,7 @@ class HomeScreen extends ConsumerWidget {
       ] else
         const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xs)),
       SliverToBoxAdapter(child: HomeBanner(data: data)),
-      if (data.categories.isNotEmpty) ...[
+      if (data.topCategories.isNotEmpty) ...[
         gap,
         SliverToBoxAdapter(
           child: SectionHeader(
@@ -184,7 +187,7 @@ class HomeScreen extends ConsumerWidget {
         const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.md)),
         SliverToBoxAdapter(
           child: HomeCategoryGrid(
-            categories: data.categories,
+            categories: data.topCategories,
             onViewAll: openCategoriesTab,
           ),
         ),

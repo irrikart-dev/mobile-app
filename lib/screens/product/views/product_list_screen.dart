@@ -5,6 +5,7 @@ import '../../../components/product/catalog_grid_skeleton.dart';
 import '../../../components/product/catalog_product_card.dart';
 import '../../../components/ui/ui.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../models/catalog_category.dart';
 import '../../../models/catalog_data.dart';
 import '../../../models/catalog_product.dart';
 import '../../../route/route_constants.dart';
@@ -79,6 +80,9 @@ class ProductListScreen extends ConsumerStatefulWidget {
 class _ProductListScreenState extends ConsumerState<ProductListScreen> {
   CatalogFilter _filter = const CatalogFilter();
 
+  /// The sub-category chip picked, or null for "All".
+  String? _subId;
+
   void _clearFilters() => setState(() => _filter = const CatalogFilter());
 
   Future<void> _pickSort() async {
@@ -148,7 +152,10 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
     final catalog = ref.watch(catalogDataProvider);
     final data = catalog.valueOrNull;
     final category = data?.categoryById(widget.categoryId);
-    final all = data?.productsInCategory(widget.categoryId) ?? const [];
+    final subcategories =
+        data?.subcategoriesOf(widget.categoryId) ?? const <CatalogCategory>[];
+    final all =
+        data?.productsInCategory(_subId ?? widget.categoryId) ?? const [];
     final products = _filter.apply(all);
 
     final prices = [
@@ -306,6 +313,29 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
               ),
             ),
           ),
+          if (subcategories.isNotEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: ChipRow(
+                  children: [
+                    AppChip(
+                      label: 'All',
+                      selected: _subId == null,
+                      onTap: () => setState(() => _subId = null),
+                    ),
+                    for (final sub in subcategories)
+                      AppChip(
+                        label: sub.name,
+                        selected: _subId == sub.id,
+                        onTap: () => setState(
+                          () => _subId = _subId == sub.id ? null : sub.id,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
           const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xs)),
           ...body,
           SliverToBoxAdapter(

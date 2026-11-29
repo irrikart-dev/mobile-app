@@ -12,6 +12,7 @@ class CatalogCategory {
     required this.image,
     required this.imageUrl,
     required this.productCount,
+    this.parentId,
   });
 
   final String id;
@@ -31,6 +32,10 @@ class CatalogCategory {
   /// many the user will see." Use the length of the product list for that.
   final int productCount;
 
+  /// The top-level category this one sits under, or null when it is
+  /// top-level itself. The tree is one level deep.
+  final String? parentId;
+
   bool get hasRemoteImage => image == null && (imageUrl?.isNotEmpty ?? false);
 
   /// The asset path or URL to render, preferring the bundled asset.
@@ -46,6 +51,7 @@ class CatalogCategory {
       image: (image != null && image.isNotEmpty) ? image : null,
       imageUrl: json['imageUrl'] as String?,
       productCount: (json['productCount'] as num?)?.toInt() ?? 0,
+      parentId: json['parentId'] as String?,
     );
   }
 }

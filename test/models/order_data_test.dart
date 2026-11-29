@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:irrikart/core/payments/saved_payment_methods.dart';
 import 'package:irrikart/models/order_data.dart';
+import 'package:irrikart/models/returns_data.dart';
+import 'package:irrikart/screens/order/views/return_request_screen.dart';
 
 OrderSummary _summary(
   OrderStatus status, {
@@ -289,6 +291,89 @@ void main() {
       );
     });
 
+    test('order detail lists its refunds with a status label', () {
+      final order = Order.fromJson({
+        'id': 'o1',
+        'orderNumber': 'ORD-1',
+        'status': 'CANCELLED',
+        'amount': 4500,
+        'createdAt': '2026-10-20T10:00:00.000Z',
+        'items': [],
+        'refunds': [
+          {
+            'amount': 4500,
+            'status': 'processed',
+            'reason': 'Cancelled by customer: changed my mind',
+            'createdAt': '2026-10-20T11:00:00.000Z',
+          },
+          {
+            'amount': 100,
+            'status': 'pending',
+            'createdAt': '2026-10-21T11:00:00.000Z',
+          },
+          {
+            'amount': 50,
+            'status': 'failed',
+            'createdAt': '2026-10-22T11:00:00.000Z',
+          },
+        ],
+      });
+      expect(order.refunds.map((r) => r.amount), [4500, 100, 50]);
+      expect(order.refunds.map((r) => r.label), [
+        'Refunded',
+        'Refund started',
+        'Refund failed — our team will follow up',
+      ]);
+      expect(order.refunds.first.reason, contains('changed my mind'));
+      final unrefunded = Order.fromJson({
+        'id': 'o2',
+        'orderNumber': 'ORD-2',
+        'status': 'CONFIRMED',
+        'amount': 1,
+        'createdAt': '2026-10-20T10:00:00.000Z',
+        'items': [],
+      });
+      expect(unrefunded.refunds, isEmpty);
+    });
+
+    test('GST breakup on the order and the checkout quote', () {
+      final quote = CheckoutQuote.fromJson({
+        'subtotal': 323,
+        'discount': 23,
+        'total': 300,
+        'couponCode': 'MONSOON',
+        'tax': {
+          'total': 21.36,
+          'lines': [
+            {'rate': 5, 'taxable': 92.86, 'tax': 4.64},
+            {'rate': 12.5, 'taxable': 92.86, 'tax': 16.72},
+          ],
+        },
+        'currency': 'INR',
+      });
+      expect([quote.subtotal, quote.discount, quote.total], [323, 23, 300]);
+      expect(quote.tax.lines.map((t) => t.label),
+          ['Incl. GST 5%', 'Incl. GST 12.5%'],);
+      expect(quote.tax.total, 21.36);
+      // older responses, and products with no rate, carry no tax lines
+      expect(TaxBreakup.fromJson(null).lines, isEmpty);
+      final order = Order.fromJson({
+        'id': 'o1',
+        'orderNumber': 'ORD-1',
+        'status': 'CONFIRMED',
+        'amount': 118,
+        'createdAt': '2026-10-20T10:00:00.000Z',
+        'items': [],
+        'tax': {
+          'total': 18,
+          'lines': [
+            {'rate': 18, 'taxable': 100, 'tax': 18},
+          ],
+        },
+      });
+      expect(order.tax.lines.single.label, 'Incl. GST 18%');
+    });
+
     test('reorder skipped lines', () {
       final r = ReorderResult.fromJson({
         'cart': <String, Object>{},
@@ -326,6 +411,116 @@ void main() {
         {'id': 't4', 'method': 'netbanking', 'bank': 'SBIN'},
       );
       expect(bank.title, 'SBIN');
+    });
+  });
+
+  group('returns', () {
+    Order delivered({
+      required DateTime until,
+      List<Map<String, dynamic>> returns = const [],
+    }) =>
+        Order.fromJson({
+          'id': 'o1',
+          'orderNumber': 'ORD-1',
+          'status': 'DELIVERED',
+          'amount': 1500,
+          'createdAt': '2026-10-01T10:00:00.000Z',
+          'deliveredAt': '2026-10-03T10:00:00.000Z',
+          'returnableUntil': until.toUtc().toIso8601String(),
+          'items': [
+            {
+              'id': 'oi1',
+              'variantId': 'v1',
+              'productId': 'p1',
+              'name': 'Valve',
+              'slug': 'valve',
+              'quantity': 3,
+              'unitPrice': 500,
+              'totalPrice': 1500,
+            },
+          ],
+          'shipment': {
+            'status': 'DELIVERED',
+            'awbNumber': '141',
+            'trackingEvents': [
+              {
+                'status': 'DELIVERED',
+                'description': null,
+                'occurredAt': '2026-10-03T09:00:00.000Z',
+              },
+            ],
+          },
+          'returns': returns,
+        });
+
+    Map<String, dynamic> request(String status, int qty) => {
+          'id': 'r-$status',
+          'type': 'RETURN',
+          'status': status,
+          'reason': 'Damaged',
+          'createdAt': '2026-10-04T10:00:00.000Z',
+          'items': [
+            {'orderItemId': 'oi1', 'quantity': qty, 'name': 'Valve'},
+          ],
+        };
+
+    final now = DateTime(2026, 10, 5);
+    final open = now.add(const Duration(days: 1));
+
+    test('offered while delivered, in the window, with nothing open', () {
+      expect(delivered(until: open).canReturn(now), isTrue);
+      expect(
+        delivered(until: now.subtract(const Duration(minutes: 1)))
+            .canReturn(now),
+        isFalse,
+      );
+      expect(
+        delivered(until: open, returns: [request('APPROVED', 1)])
+            .canReturn(now),
+        isFalse,
+      );
+      expect(
+        delivered(until: open, returns: [request('REJECTED', 1)])
+            .canReturn(now),
+        isTrue,
+      );
+    });
+
+    test('returnable quantity ignores rejected requests', () {
+      final order = delivered(
+        until: open,
+        returns: [request('COMPLETED', 2), request('REJECTED', 1)],
+      );
+      expect(returnableQuantity(order, order.items.single), 1);
+    });
+
+    test('a completed return carries its refund outcome', () {
+      final r = ReturnRequest.fromJson({
+        'id': 'r1',
+        'type': 'RETURN',
+        'status': 'COMPLETED',
+        'reason': 'damaged',
+        'createdAt': '2026-10-20T10:00:00.000Z',
+        'items': [],
+        'refundAmount': 810,
+        'refundStatus': 'processed',
+      });
+      expect([r.refundAmount, r.refundStatus], [810, 'processed']);
+    });
+
+    test('parses shipment and return details', () {
+      final order = delivered(until: open, returns: [request('REQUESTED', 1)]);
+      expect(order.shipment!.awbNumber, '141');
+      expect(order.shipment!.events.single.status, 'DELIVERED');
+      expect(order.returns.single.status, ReturnStatus.requested);
+      expect(order.returns.single.isOpen, isTrue);
+    });
+
+    test('offer headline reads FLAT in rupees, PERCENT in percent', () {
+      CouponOffer offer(String type, num value) =>
+          CouponOffer.fromJson({'code': 'X', 'type': type, 'value': value});
+      expect(offer('FLAT', 50).headline, '₹50 off');
+      expect(offer('PERCENT', 10).headline, '10% off');
     });
   });
 }

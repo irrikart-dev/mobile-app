@@ -65,3 +65,4 @@ android/local.properties
 *.log
 coverage/
 test/_shots/out/
+test/_shots/failures/

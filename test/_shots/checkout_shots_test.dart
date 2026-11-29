@@ -102,6 +102,14 @@ class _FakeOrdersRepo extends OrdersRepository {
   }) =>
       Completer<OrderStatus>().future;
 
+  @override
+  Future<CheckoutQuote> quote({String? couponCode}) async => const CheckoutQuote(
+        subtotal: 4193,
+        discount: 0,
+        total: 4193,
+        tax: _tax,
+      );
+
   /// Known orders resolve at once (drives the processing screen's poll);
   /// anything else never does, so the screen stays "working".
   @override
@@ -111,8 +119,17 @@ class _FakeOrdersRepo extends OrdersRepository {
   }
 }
 
+const _tax = TaxBreakup(
+  total: 701.31,
+  lines: [
+    TaxLine(rate: 12, taxable: 1158.93, tax: 139.07),
+    TaxLine(rate: 18, taxable: 3123.47, tax: 562.24),
+  ],
+);
+
 final _order = Order(
   id: 'o1',
+  tax: _tax,
   orderNumber: 'IK-10427',
   status: OrderStatus.shipped,
   rawStatus: 'SHIPPED',
@@ -173,6 +190,17 @@ Order _variant(
       currency: 'INR',
       createdAt: createdAt,
       items: _order.items,
+      refunds: status == OrderStatus.cancelled && paymentStatus == 'CAPTURED'
+          ? [
+              OrderRefund(
+                amount: 3993,
+                status: RefundStatus.started,
+                processed: true,
+                reason: cancelReason,
+                createdAt: cancelledAt ?? createdAt,
+              ),
+            ]
+          : const [],
       address: _order.address,
       paymentMethod: 'ONLINE',
       paymentStatus: paymentStatus,
