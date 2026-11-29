@@ -85,6 +85,7 @@ class AppChip extends StatelessWidget {
       tint: selected
           ? c.primary.withValues(alpha: 0.88)
           : c.surface.withValues(alpha: 0.5),
+      nativeTint: selected ? c.primary : null,
       shadows: const [],
       child: chip,
     );

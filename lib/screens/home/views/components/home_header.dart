@@ -65,6 +65,7 @@ class HomeHeader extends ConsumerWidget {
                   : Icons.notifications_none_rounded,
               tooltip: 'Notifications',
               filled: true,
+              glass: true,
               badgeCount: unread,
               onPressed: () =>
                   Navigator.pushNamed(context, notificationsScreenRoute),
@@ -79,6 +80,7 @@ class HomeHeader extends ConsumerWidget {
             color: wishlistCount > 0 ? c.wishlist : null,
             tooltip: 'Wishlist',
             filled: true,
+            glass: true,
             badgeCount: wishlistCount,
             onPressed: () => Navigator.pushNamed(context, bookmarkScreenRoute),
           ),

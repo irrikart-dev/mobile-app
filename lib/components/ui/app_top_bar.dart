@@ -80,7 +80,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
       scrolledUnderElevation: 0,
       centerTitle: centerTitle,
       automaticallyImplyLeading: false,
-      titleSpacing: canPop ? 0 : AppSpacing.gutter,
+      titleSpacing: canPop ? AppSpacing.smd : AppSpacing.gutter,
       leadingWidth: canPop ? 56 : 0,
       leading: canPop
           ? Padding(
@@ -88,6 +88,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
               child: AppIconButton(
                 icon: Icons.arrow_back_rounded,
                 tooltip: 'Back',
+                glass: true,
                 onPressed: onBack ?? () => Navigator.maybePop(context),
               ),
             )

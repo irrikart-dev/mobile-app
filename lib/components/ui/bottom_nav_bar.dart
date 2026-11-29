@@ -11,18 +11,24 @@ import '../../core/theme/tokens/spacing_tokens.dart';
 import '../../core/utils/context_ext.dart';
 import 'badges.dart';
 import 'glass_surface.dart';
+import 'native_glass.dart';
 
 class NavItem {
   const NavItem({
     required this.icon,
     required this.activeIcon,
     required this.label,
+    this.sfSymbol = 'circle',
     this.badge = 0,
   });
 
   final IconData icon;
   final IconData activeIcon;
   final String label;
+
+  /// SF Symbol for the iOS 26+ system tab bar; its `.fill` variant is used
+  /// when selected.
+  final String sfSymbol;
   final int badge;
 }
 
@@ -89,6 +95,22 @@ class _AppBottomNavBarState extends State<AppBottomNavBar>
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    if (kNativeGlass) {
+      return NativeTabBar(
+        tint: c.primary,
+        currentIndex: widget.currentIndex,
+        onTap: widget.onTap,
+        tabs: [
+          for (final item in widget.items)
+            NativeTab(
+              label: item.label,
+              icon: item.sfSymbol,
+              activeIcon: '${item.sfSymbol}.fill',
+              badge: item.badge,
+            ),
+        ],
+      );
+    }
     final dark = context.isDark;
     final inset = MediaQuery.paddingOf(context).bottom;
 

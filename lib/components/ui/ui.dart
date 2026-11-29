@@ -23,6 +23,7 @@ export 'dialogs.dart';
 export 'geo_mosaic.dart';
 export 'inline_banner.dart';
 export 'glass_surface.dart';
+export 'native_glass.dart';
 export 'pressable.dart';
 export 'price.dart';
 export 'quantity_stepper.dart';

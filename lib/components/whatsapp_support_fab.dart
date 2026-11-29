@@ -76,6 +76,7 @@ class WhatsAppSupportFab extends ConsumerWidget {
                 // WhatsApp-green liquid glass bubble.
                 child: AppGlass(
                   tint: _whatsAppGreen.withValues(alpha: 0.85),
+                  nativeTint: _whatsAppGreen,
                   shadows: const [
                     BoxShadow(
                       color: Color(0x40000000),

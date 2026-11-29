@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/tokens/spacing_tokens.dart';
 import '../../core/utils/context_ext.dart';
 import 'badges.dart';
+import 'native_glass.dart';
 
 enum AppButtonVariant { primary, secondary, outline, ghost, destructive }
 
@@ -181,6 +182,7 @@ class AppIconButton extends StatelessWidget {
     required this.onPressed,
     this.tooltip,
     this.filled = false,
+    this.glass = false,
     this.badgeCount = 0,
     this.color,
     this.size = 44,
@@ -191,6 +193,9 @@ class AppIconButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final String? tooltip;
   final bool filled;
+
+  /// iOS 26+: sit on a native Liquid Glass circle (replaces [filled] there).
+  final bool glass;
   final int badgeCount;
   final Color? color;
   final double size;
@@ -210,8 +215,9 @@ class AppIconButton extends StatelessWidget {
       );
     }
 
-    final button = Material(
-      color: filled ? c.tint : Colors.transparent,
+    final native = glass && kNativeGlass;
+    Widget button = Material(
+      color: filled && !native ? c.tint : Colors.transparent,
       shape: const CircleBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -219,6 +225,15 @@ class AppIconButton extends StatelessWidget {
         child: SizedBox.square(dimension: size, child: Center(child: glyph)),
       ),
     );
+    // Centre keeps the glass at button size when the parent slot is bigger
+    // (AppBar leading is full toolbar height).
+    if (native) {
+      button = Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: NativeGlass(child: button),
+      );
+    }
 
     return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 import '../../core/utils/context_ext.dart';
+import 'native_glass.dart';
 
 /// The app's liquid-glass surface (liquid_glass_renderer, iOS 27 regular
 /// glass): refraction, bevel glint and frost over whatever scrolls behind.
@@ -22,6 +23,7 @@ class AppGlass extends StatelessWidget {
     this.tint,
     this.tintAlpha = 0.6,
     this.shadows,
+    this.nativeTint,
   });
 
   final Widget child;
@@ -30,8 +32,16 @@ class AppGlass extends StatelessWidget {
   final double tintAlpha;
   final List<BoxShadow>? shadows;
 
+  /// iOS 26+ only: colour of the native glass itself (brand-green chip,
+  /// WhatsApp bubble). Null → clear, untinted Liquid Glass; [tint] and
+  /// [tintAlpha] are ignored there.
+  final Color? nativeTint;
+
   @override
   Widget build(BuildContext context) {
+    if (kNativeGlass) {
+      return NativeGlass(radius: radius, tint: nativeTint, child: child);
+    }
     final c = context.colors;
     final brightness = context.isDark ? Brightness.dark : Brightness.light;
     final r = radius;
@@ -58,6 +68,7 @@ class AppGlassLayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (kNativeGlass) return child;
     final brightness = context.isDark ? Brightness.dark : Brightness.light;
     return LiquidGlassLayer(
       settings: LiquidGlassSettings.ios27Regular(brightness: brightness),

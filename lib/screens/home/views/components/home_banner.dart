@@ -373,6 +373,7 @@ class _SlideCard extends StatelessWidget {
                   AppGlass(
                     radius: 18,
                     tint: fg.withValues(alpha: 0.82),
+                    nativeTint: fg,
                     shadows: const [],
                     child: Container(
                       height: 36,

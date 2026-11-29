@@ -41,27 +41,69 @@ class PdpTopBar extends StatelessWidget {
       required VoidCallback onPressed,
       Color? color,
       int badge = 0,
-    }) =>
-        // Real liquid-glass circles over the photo (liquid_glass_renderer);
-        // the tint firms up into plain discs as the bar turns solid.
-        LiquidGlass(
-          shape: const LiquidOval(),
-          appearance: LiquidGlassAppearance.ios27Regular(
-            brightness: context.isDark ? Brightness.dark : Brightness.light,
-            tint: disc.withValues(alpha: 0.35 + 0.65 * t),
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            child: AppIconButton(
-              icon: icon,
-              tooltip: tooltip,
-              color: color,
-              badgeCount: badge,
-              iconSize: AppIconSize.md - 1,
-              onPressed: onPressed,
+    }) {
+      final content = Material(
+        type: MaterialType.transparency,
+        child: AppIconButton(
+          icon: icon,
+          tooltip: tooltip,
+          color: color,
+          badgeCount: badge,
+          iconSize: AppIconSize.md - 1,
+          onPressed: onPressed,
+        ),
+      );
+      // iOS 26+: Apple's own Liquid Glass circles, clear over the photo.
+      if (kNativeGlass) return NativeGlass(child: content);
+      // Elsewhere liquid_glass_renderer; the tint firms up into plain discs
+      // as the bar turns solid.
+      return LiquidGlass(
+        shape: const LiquidOval(),
+        appearance: LiquidGlassAppearance.ios27Regular(
+          brightness: context.isDark ? Brightness.dark : Brightness.light,
+          tint: disc.withValues(alpha: 0.35 + 0.65 * t),
+        ),
+        child: content,
+      );
+    }
+
+    final row = Row(
+      children: [
+        button(
+          icon: Icons.arrow_back_rounded,
+          tooltip: 'Back',
+          onPressed: onBack,
+        ),
+        const SizedBox(width: AppSpacing.smd),
+        Expanded(
+          child: Opacity(
+            opacity: ((t - 0.5) * 2).clamp(0.0, 1.0),
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.h3,
             ),
           ),
-        );
+        ),
+        const SizedBox(width: AppSpacing.smd),
+        button(
+          icon: wishlisted
+              ? Icons.favorite_rounded
+              : Icons.favorite_border_rounded,
+          color: wishlisted ? c.wishlist : null,
+          tooltip: wishlisted ? 'Remove from wishlist' : 'Add to wishlist',
+          onPressed: onWishlist,
+        ),
+        const SizedBox(width: AppSpacing.smd - 2),
+        button(
+          icon: Icons.shopping_bag_outlined,
+          tooltip: 'Cart',
+          badge: cartCount,
+          onPressed: onCart,
+        ),
+      ],
+    );
 
     return Container(
       padding: EdgeInsets.fromLTRB(
@@ -77,48 +119,14 @@ class PdpTopBar extends StatelessWidget {
         ),
       ),
       // One layer for all three discs: the backdrop is sampled once.
-      child: LiquidGlassLayer(
-        settings: LiquidGlassSettings.ios27Regular(
-          brightness: context.isDark ? Brightness.dark : Brightness.light,
-        ),
-        child: Row(
-          children: [
-            button(
-              icon: Icons.arrow_back_rounded,
-              tooltip: 'Back',
-              onPressed: onBack,
-            ),
-            const SizedBox(width: AppSpacing.smd),
-            Expanded(
-              child: Opacity(
-                opacity: ((t - 0.5) * 2).clamp(0.0, 1.0),
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.text.h3,
-                ),
+      child: kNativeGlass
+          ? row
+          : LiquidGlassLayer(
+              settings: LiquidGlassSettings.ios27Regular(
+                brightness: context.isDark ? Brightness.dark : Brightness.light,
               ),
+              child: row,
             ),
-            const SizedBox(width: AppSpacing.smd),
-            button(
-              icon: wishlisted
-                  ? Icons.favorite_rounded
-                  : Icons.favorite_border_rounded,
-              color: wishlisted ? c.wishlist : null,
-              tooltip: wishlisted ? 'Remove from wishlist' : 'Add to wishlist',
-              onPressed: onWishlist,
-            ),
-            const SizedBox(width: AppSpacing.smd - 2),
-            button(
-              icon: Icons.shopping_bag_outlined,
-              tooltip: 'Cart',
-              badge: cartCount,
-              onPressed: onCart,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
