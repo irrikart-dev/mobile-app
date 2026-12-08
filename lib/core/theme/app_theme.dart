@@ -22,7 +22,7 @@ abstract final class AppTheme {
     final c = isLight ? AppColorsExt.light : AppColorsExt.dark;
 
     final scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
+      seedColor: isLight ? AppColors.primary : AppColors.greenPrimary,
       brightness: brightness,
     ).copyWith(
       primary: c.primary,
@@ -32,7 +32,7 @@ abstract final class AppTheme {
       secondary: c.secondary,
       onSecondary: AppColors.white,
       secondaryContainer: c.secondarySoft,
-      tertiary: AppColors.tertiary,
+      tertiary: isLight ? AppColors.tertiary : AppColors.greenTertiary,
       onTertiary: AppColors.white,
       error: c.error,
       onError: AppColors.white,
@@ -317,7 +317,8 @@ abstract final class AppTheme {
         backgroundColor: isLight ? AppColors.ink : c.surfaceRaised,
         contentTextStyle:
             textTheme.bodyMedium?.copyWith(color: AppColors.white),
-        actionTextColor: AppColors.primaryLight,
+        actionTextColor:
+            isLight ? AppColors.primaryLight : AppColors.greenPrimaryLight,
         elevation: 0,
         insetPadding: const EdgeInsets.fromLTRB(
           AppSpacing.gutter,

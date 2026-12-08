@@ -376,8 +376,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
         value: SystemUiOverlayStyle.light,
         child: Scaffold(
           // Matches the hero gradient's last stop, so the sheet's rounded
-          // corners sit on the same green.
-          backgroundColor: AppColors.forestDark,
+          // corners sit on the same brand colour.
+          backgroundColor: Theme.of(context).brightness == Brightness.dark
+              ? AppColors.greenForestDark
+              : AppColors.forestDark,
           body: CustomScrollView(
             physics: const ClampingScrollPhysics(),
             slivers: [

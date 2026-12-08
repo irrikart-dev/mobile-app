@@ -3,9 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../components/ui/ui.dart';
 import '../../../../core/theme/tokens/color_tokens.dart';
 
-/// Deep-green top of the sign-in screen: the white IrriKart lockup over a
-/// fixed-ratio brand banner. Same in light and dark mode on purpose — it's
-/// the brand moment.
+/// Brand-coloured top of the sign-in screen: the white IrriKart lockup over a
+/// fixed-ratio brand banner. Plum in light mode, green in dark mode.
 class AuthHero extends StatelessWidget {
   const AuthHero({super.key});
 
@@ -22,12 +21,15 @@ class AuthHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [AppColors.forest, AppColors.forestDark],
+          colors: dark
+              ? const [AppColors.greenForest, AppColors.greenForestDark]
+              : const [AppColors.forest, AppColors.forestDark],
         ),
       ),
       child: Column(

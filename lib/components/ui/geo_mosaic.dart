@@ -35,6 +35,16 @@ const _d = AppColors.sand;
 const _v = AppColors.sage;
 const _w = AppColors.white;
 
+/// Dark mode keeps the original green brand: swap the plum tiles for green.
+Color _forMode(Color c, bool dark) {
+  if (!dark) return c;
+  if (c == _f) return AppColors.greenForest;
+  if (c == _g) return AppColors.greenPrimary;
+  if (c == _b) return AppColors.greenSecondary;
+  if (c == _v) return AppColors.greenSage;
+  return c;
+}
+
 /// Five hand-composed 3×4 compositions — farming, water, delivery, payments
 /// and bulk — built only from flat geometric shapes and a few glyphs, in the
 /// brand palette. One per onboarding slide; `0` also heads the sign-in hero.
@@ -152,6 +162,10 @@ class _TileView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fill = _forMode(tile.fill, dark);
+    final bg = tile.bg == null ? fill : _forMode(tile.bg!, dark);
+    final iconColor = tile.iconColor == null ? null : _forMode(tile.iconColor!, dark);
     return LayoutBuilder(
       builder: (context, constraints) {
         final s = constraints.maxWidth;
@@ -187,20 +201,20 @@ class _TileView extends StatelessWidget {
         };
 
         return ColoredBox(
-          color: tile.bg ?? tile.fill,
+          color: bg,
           child: Padding(
             padding: tile.shape == _Shape.arch
                 ? EdgeInsets.fromLTRB(inset, inset, inset, 0)
                 : EdgeInsets.all(inset),
             child: DecoratedBox(
-              decoration: shape.copyWith(color: tile.fill),
+              decoration: shape.copyWith(color: fill),
               child: tile.icon == null
                   ? const SizedBox.expand()
                   : Center(
                       child: Icon(
                         tile.icon,
                         size: s * 0.42,
-                        color: tile.iconColor,
+                        color: iconColor,
                       ),
                     ),
             ),

@@ -61,8 +61,8 @@ class AppColorsExt extends ThemeExtension<AppColorsExt> {
   /// the main way content is grouped without drawing boxes.
   final Color tint;
 
-  /// The bright brand green (#67BD50) for highlights; [primary] is the deep
-  /// forest green used for CTAs and selection.
+  /// Bright brand accent for highlights (plum #BF40AA light, green #67BD50
+  /// dark); [primary] is the deep brand colour used for CTAs and selection.
   final Color accent;
 
   /// Floating bottom navigation bar background / foreground.
@@ -135,10 +135,10 @@ class AppColorsExt extends ThemeExtension<AppColorsExt> {
     borderStrong: AppColors.lineStrong,
     divider: AppColors.lineSoft,
     primary: AppColors.forest,
-    primarySoft: Color(0xFFE6F1E0),
+    primarySoft: Color(0xFFF4E1F1),
     onPrimarySoft: AppColors.forest,
     secondary: AppColors.secondaryDark,
-    secondarySoft: Color(0xFFE3F5FC),
+    secondarySoft: Color(0xFFF7E9F4),
     success: AppColors.success,
     successSoft: Color(0xFFE7F6EC),
     warning: Color(0xFFB45309),
@@ -150,20 +150,20 @@ class AppColorsExt extends ThemeExtension<AppColorsExt> {
     discount: AppColors.success,
     rating: AppColors.rating,
     wishlist: AppColors.rose,
-    scrim: Color(0x8A0E1210),
+    scrim: Color(0x8A120E11),
     inStock: AppColors.inStock,
     lowStock: Color(0xFFB45309),
     outOfStock: AppColors.outOfStock,
     vendorBadge: AppColors.vendorBadge,
     rfqBadge: AppColors.rfqBadge,
     shadowCard: [
-      BoxShadow(color: Color(0x0F1F5C3A), offset: Offset(0, 8), blurRadius: 24),
+      BoxShadow(color: Color(0x0F740D63), offset: Offset(0, 8), blurRadius: 24),
     ],
     shadowRaised: [
-      BoxShadow(color: Color(0x14141A16), offset: Offset(0, 8), blurRadius: 24),
+      BoxShadow(color: Color(0x141A1419), offset: Offset(0, 8), blurRadius: 24),
     ],
     shadowFloating: [
-      BoxShadow(color: Color(0x1F141A16), offset: Offset(0, 12), blurRadius: 32),
+      BoxShadow(color: Color(0x1F1A1419), offset: Offset(0, 12), blurRadius: 32),
     ],
   );
 
@@ -173,7 +173,7 @@ class AppColorsExt extends ThemeExtension<AppColorsExt> {
     surfaceRaised: AppColors.darkSurfaceVariant,
     surfaceSunken: Color(0xFF121714),
     tint: AppColors.darkTint,
-    accent: AppColors.primary,
+    accent: AppColors.greenPrimary,
     navBar: Color(0xFF1B241E),
     onNavBar: AppColors.inkDark,
     textPrimary: AppColors.inkDark,
@@ -184,10 +184,10 @@ class AppColorsExt extends ThemeExtension<AppColorsExt> {
     border: AppColors.lineDark,
     borderStrong: AppColors.lineStrongDark,
     divider: AppColors.lineSoftDark,
-    primary: AppColors.primary,
+    primary: AppColors.greenPrimary,
     primarySoft: Color(0xFF1C2D18),
-    onPrimarySoft: AppColors.primaryLight,
-    secondary: AppColors.secondaryLight,
+    onPrimarySoft: AppColors.greenPrimaryLight,
+    secondary: AppColors.greenSecondaryLight,
     secondarySoft: Color(0xFF10262F),
     success: Color(0xFF4ADE80),
     successSoft: Color(0xFF13291B),
