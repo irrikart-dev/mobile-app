@@ -23,7 +23,14 @@ Route<dynamic> generateRoute(RouteSettings settings) {
     case entryPointScreenRoute:
       return page((_) => const EntryPoint());
     case productDetailsScreenRoute:
-      return page((_) => ProductDetailsScreen(slug: settings.arguments as String));
+      // A slug, or the slug and variant of a cart/order line.
+      return page(
+        (_) => switch (settings.arguments) {
+          (slug: final String slug, variantId: final String variantId) =>
+            ProductDetailsScreen(slug: slug, variantId: variantId),
+          final slug => ProductDetailsScreen(slug: slug! as String),
+        },
+      );
     case productListScreenRoute:
       return page(
         (_) => ProductListScreen(categoryId: settings.arguments as String),

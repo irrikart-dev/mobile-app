@@ -42,6 +42,7 @@ class CartLine {
     required this.price,
     required this.lineTotal,
     required this.available,
+    this.variantLabel,
   });
 
   /// This line's id — use it for `PATCH`/`DELETE`, **not** [variantId].
@@ -53,6 +54,10 @@ class CartLine {
   final String productId;
 
   final String name;
+
+  /// Which option this is — `1½" (50 mm) – Threaded`. Null when the product
+  /// has none.
+  final String? variantLabel;
   final String slug;
 
   /// Absolute URL, same convention as the catalogue's `imageUrl`. `null`
@@ -111,6 +116,7 @@ class CartLine {
       price: p,
       lineTotal: p * q,
       available: available ?? this.available,
+      variantLabel: variantLabel,
     );
   }
 
@@ -127,6 +133,7 @@ class CartLine {
         'unit': unit,
         'price': price,
         'available': available,
+        'variantLabel': variantLabel,
       };
 
   factory CartLine.fromGuestJson(Map<String, dynamic> json) {
@@ -146,6 +153,7 @@ class CartLine {
       price: price,
       lineTotal: price * quantity,
       available: (json['available'] as num?)?.toInt() ?? quantity,
+      variantLabel: json['variantLabel'] as String?,
     );
   }
 
@@ -163,6 +171,7 @@ class CartLine {
       price: (json['price'] as num?) ?? 0,
       lineTotal: (json['lineTotal'] as num?) ?? 0,
       available: (json['available'] as num?)?.toInt() ?? 0,
+      variantLabel: json['variantLabel'] as String?,
     );
   }
 }
@@ -622,6 +631,7 @@ CartLine guestLineFor(
     price: price,
     lineTotal: price * quantity,
     available: variant?.available ?? (product.buyable ? product.stockQty : 0),
+    variantLabel: variant?.optionLabel,
   );
 }
 
@@ -679,23 +689,7 @@ Cart _withLines(Cart cart, List<CartLine> items) {
 Cart _withUpdatedQuantity(Cart cart, String itemId, int quantity) {
   final items = [
     for (final line in cart.items)
-      if (line.id == itemId)
-        CartLine(
-          id: line.id,
-          variantId: line.variantId,
-          productId: line.productId,
-          name: line.name,
-          slug: line.slug,
-          image: line.image,
-          sku: line.sku,
-          unit: line.unit,
-          quantity: quantity,
-          price: line.price,
-          lineTotal: line.price * quantity,
-          available: line.available,
-        )
-      else
-        line,
+      if (line.id == itemId) line.copyWith(quantity: quantity) else line,
   ];
   return _withLines(cart, items);
 }

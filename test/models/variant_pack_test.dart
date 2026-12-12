@@ -15,7 +15,7 @@ void main() {
       'packOf': {'id': 'v1', 'unit': 'piece'},
       'unitsPerPack': 12,
     });
-    expect([piece.isPack, piece.label], [false, 'piece']);
+    expect([piece.isPack, piece.label], [false, 'Piece']);
     expect([dozen.isPack, dozen.label, dozen.available], [true, 'Dozen · 12 pieces', 4]);
   });
 }

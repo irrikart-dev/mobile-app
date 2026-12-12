@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import '../../../../components/catalog_image.dart';
 import '../../../../components/ui/ui.dart';
 import 'fullscreen_gallery.dart';
+import 'gallery_video.dart';
 
-/// Full-bleed PDP gallery: swipeable photos floating on a sage field, with
-/// pill page dots. The content sheet overlaps its bottom [overlap] pixels, so
-/// the photos and dots sit above that band. Tapping a photo opens
-/// [FullscreenGallery] at that page.
+/// Full-bleed PDP gallery: swipeable photos floating on a sage field, then
+/// the product video (if any) as the last slide, with pill page dots. The
+/// content sheet overlaps its bottom [overlap] pixels, so the slides and dots
+/// sit above that band. Tapping a photo opens [FullscreenGallery] at that
+/// page; the video plays in place.
 ///
 /// Catalogue photos are shot on white; in light mode they're multiplied into
 /// the sage so the product appears to sit directly on the page. Dark mode
@@ -19,12 +21,16 @@ class ProductGallery extends StatefulWidget {
     required this.images,
     required this.isRemote,
     required this.height,
+    this.videoUrl,
     this.overlap = 0,
     this.dimmed = false,
   });
 
   final List<String> images;
   final bool isRemote;
+
+  /// Shown after the photos. Null or empty for no video.
+  final String? videoUrl;
 
   /// Total height, including the status-bar area it extends under.
   final double height;
@@ -43,10 +49,13 @@ class _ProductGalleryState extends State<ProductGallery> {
   final _controller = PageController();
   int _page = 0;
 
+  bool get _hasVideo => widget.videoUrl?.trim().isNotEmpty ?? false;
+  int get _slides => widget.images.length + (_hasVideo ? 1 : 0);
+
   @override
   void didUpdateWidget(covariant ProductGallery oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_page >= widget.images.length && widget.images.isNotEmpty) {
+    if (_page >= _slides && _page > 0) {
       _page = 0;
       if (_controller.hasClients) _controller.jumpToPage(0);
     }
@@ -79,11 +88,23 @@ class _ProductGalleryState extends State<ProductGallery> {
     final c = context.colors;
     final dark = context.isDark;
     final images = widget.images;
-    final multi = images.length > 1;
+    final multi = _slides > 1;
     final top = MediaQuery.paddingOf(context).top;
     const dotsBand = AppSpacing.xlPlus;
 
-    Widget photo(String? src) {
+    final noPhoto = Padding(
+      padding: EdgeInsets.only(top: top, bottom: widget.overlap),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.image_outlined, size: 48, color: c.textMuted),
+          const SizedBox(height: AppSpacing.sm),
+          Text('Photo coming soon', style: context.text.captionMuted),
+        ],
+      ),
+    );
+
+    Widget photo(String src) {
       Widget image = CatalogImage(
         source: src,
         isRemote: _isRemote(src),
@@ -103,20 +124,42 @@ class _ProductGalleryState extends State<ProductGallery> {
               colorFilter: ColorFilter.mode(c.tint, BlendMode.multiply),
               child: image,
             );
-      return Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.xl,
-          top + AppSpacing.xxxl,
-          AppSpacing.xl,
-          widget.overlap + dotsBand,
-        ),
-        child: Center(
-          child: AnimatedOpacity(
-            opacity: widget.dimmed ? 0.5 : 1,
-            duration: AppDurations.normal,
-            child: image,
+      return Semantics(
+        button: true,
+        label: 'Product photo, tap to view full screen',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _openViewer,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.xl,
+              top + AppSpacing.xxxl,
+              AppSpacing.xl,
+              widget.overlap + dotsBand,
+            ),
+            child: Center(
+              child: AnimatedOpacity(
+                opacity: widget.dimmed ? 0.5 : 1,
+                duration: AppDurations.normal,
+                child: image,
+              ),
+            ),
           ),
         ),
+      );
+    }
+
+    Widget slide(int i) {
+      if (i < images.length) return photo(images[i]);
+      if (!_hasVideo) return noPhoto;
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          top + AppSpacing.xxxl,
+          AppSpacing.md,
+          widget.overlap + dotsBand,
+        ),
+        child: Center(child: GalleryVideo(url: widget.videoUrl!)),
       );
     }
 
@@ -127,21 +170,12 @@ class _ProductGalleryState extends State<ProductGallery> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Semantics(
-              button: images.isNotEmpty,
-              label: 'Product photos, tap to view full screen',
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: images.isEmpty ? null : _openViewer,
-                child: multi
-                    ? PageView.builder(
-                        controller: _controller,
-                        itemCount: images.length,
-                        onPageChanged: (i) => setState(() => _page = i),
-                        itemBuilder: (context, i) => photo(images[i]),
-                      )
-                    : photo(images.isEmpty ? null : images.first),
-              ),
+            PageView.builder(
+              controller: _controller,
+              physics: multi ? null : const NeverScrollableScrollPhysics(),
+              itemCount: multi ? _slides : 1,
+              onPageChanged: (i) => setState(() => _page = i),
+              itemBuilder: (context, i) => slide(i),
             ),
             if (multi)
               Positioned(
@@ -150,8 +184,9 @@ class _ProductGalleryState extends State<ProductGallery> {
                 bottom: widget.overlap + AppSpacing.mdPlus,
                 child: Center(
                   child: GalleryDots(
-                    count: images.length,
+                    count: _slides,
                     index: _page,
+                    videoLast: _hasVideo,
                     inactiveColor: c.primary.withValues(alpha: 0.18),
                   ),
                 ),
@@ -164,17 +199,21 @@ class _ProductGalleryState extends State<ProductGallery> {
 }
 
 /// Animated pill page indicator — the active page stretches into a pill.
+/// [videoLast] draws the last one as a play mark, so the video is findable
+/// from the first photo.
 class GalleryDots extends StatelessWidget {
   const GalleryDots({
     super.key,
     required this.count,
     required this.index,
+    this.videoLast = false,
     this.activeColor,
     this.inactiveColor,
   });
 
   final int count;
   final int index;
+  final bool videoLast;
   final Color? activeColor;
   final Color? inactiveColor;
 
@@ -185,19 +224,29 @@ class GalleryDots extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 0; i < count; i++)
-          AnimatedContainer(
-            duration: AppDurations.fast,
-            curve: AppCurves.standard,
-            margin: const EdgeInsets.symmetric(horizontal: 3),
-            width: i == index ? 22 : 7,
-            height: 7,
-            decoration: BoxDecoration(
-              color: i == index
-                  ? (activeColor ?? c.primary)
-                  : (inactiveColor ?? c.borderStrong),
-              borderRadius: AppRadius.pillAll,
+          if (videoLast && i == count - 1)
+            Padding(
+              padding: const EdgeInsets.only(left: 1),
+              child: Icon(
+                Icons.play_arrow_rounded,
+                size: 18,
+                color: i == index ? (activeColor ?? c.primary) : c.textMuted,
+              ),
+            )
+          else
+            AnimatedContainer(
+              duration: AppDurations.fast,
+              curve: AppCurves.standard,
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: i == index ? 22 : 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: i == index
+                    ? (activeColor ?? c.primary)
+                    : (inactiveColor ?? c.borderStrong),
+                borderRadius: AppRadius.pillAll,
+              ),
             ),
-          ),
       ],
     );
   }

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../components/ui/ui.dart';
 
-/// The description — collapsed to a few lines with a "Read more" toggle —
-/// followed by key highlights (the first few features) as check rows.
+/// The description and key highlights (check rows), both cut short until
+/// "Read more" shows the rest.
 /// Untitled: the PDP wraps it in its own section header.
 class ProductOverview extends StatefulWidget {
   const ProductOverview({
@@ -27,64 +27,60 @@ class _ProductOverviewState extends State<ProductOverview> {
 
   @override
   Widget build(BuildContext context) {
-    final highlights =
-        widget.features.take(ProductOverview.maxHighlights).toList();
+    // Imported feature lists sometimes repeat a line.
+    final features = widget.features.toSet().toList();
+    final highlights = _expanded
+        ? features
+        : features.take(ProductOverview.maxHighlights).toList();
     final description = widget.description.trim();
+    final style = context.text.bodySecondary.copyWith(height: 1.6);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (description.isNotEmpty)
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final style = context.text.bodySecondary.copyWith(height: 1.6);
-              final painter = TextPainter(
-                text: TextSpan(text: description, style: style),
-                maxLines: ProductOverview.collapsedLines,
-                textDirection: Directionality.of(context),
-                textScaler: MediaQuery.textScalerOf(context),
-              )..layout(maxWidth: constraints.maxWidth);
-              final overflows = painter.didExceedMaxLines;
-              painter.dispose();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final painter = TextPainter(
+          text: TextSpan(text: description, style: style),
+          maxLines: ProductOverview.collapsedLines,
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: constraints.maxWidth);
+        final hasMore = painter.didExceedMaxLines ||
+            features.length > ProductOverview.maxHighlights;
+        painter.dispose();
 
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AnimatedSize(
-                    duration: AppDurations.normal,
-                    curve: AppCurves.standard,
-                    alignment: Alignment.topCenter,
-                    child: Text(
-                      description,
-                      style: style,
-                      maxLines: _expanded || !overflows
-                          ? null
-                          : ProductOverview.collapsedLines,
-                      overflow: _expanded || !overflows
-                          ? TextOverflow.visible
-                          : TextOverflow.ellipsis,
-                    ),
+        return AnimatedSize(
+          duration: AppDurations.normal,
+          curve: AppCurves.standard,
+          alignment: Alignment.topCenter,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (description.isNotEmpty)
+                Text(
+                  description,
+                  style: style,
+                  maxLines: _expanded ? null : ProductOverview.collapsedLines,
+                  overflow: _expanded ? null : TextOverflow.ellipsis,
+                ),
+              for (var i = 0; i < highlights.length; i++)
+                Padding(
+                  padding: EdgeInsets.only(
+                    top: i > 0
+                        ? AppSpacing.smd
+                        : description.isNotEmpty
+                            ? AppSpacing.md
+                            : 0,
                   ),
-                  if (overflows)
-                    _TextLink(
-                      label: _expanded ? 'Show less' : 'Read more',
-                      onTap: () => setState(() => _expanded = !_expanded),
-                    ),
-                ],
-              );
-            },
+                  child: _CheckRow(text: highlights[i]),
+                ),
+              if (hasMore)
+                _TextLink(
+                  label: _expanded ? 'Show less' : 'Read more',
+                  onTap: () => setState(() => _expanded = !_expanded),
+                ),
+            ],
           ),
-        if (highlights.isNotEmpty) ...[
-          if (description.isNotEmpty) const SizedBox(height: AppSpacing.mdPlus),
-          for (var i = 0; i < highlights.length; i++)
-            Padding(
-              padding: EdgeInsets.only(
-                top: i == 0 ? 0 : AppSpacing.smd,
-              ),
-              child: _CheckRow(text: highlights[i]),
-            ),
-        ],
-      ],
+        );
+      },
     );
   }
 }
@@ -129,7 +125,10 @@ class _TextLink extends StatelessWidget {
         onTap: onTap,
         borderRadius: AppRadius.xsAll,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          padding: const EdgeInsets.only(
+            top: AppSpacing.smd,
+            bottom: AppSpacing.sm,
+          ),
           child: Text(
             label,
             style: context.text.label.copyWith(

@@ -307,7 +307,7 @@ class _CartLineRow extends StatelessWidget {
       onTap: () => Navigator.pushNamed(
         context,
         productDetailsScreenRoute,
-        arguments: line.slug,
+        arguments: (slug: line.slug, variantId: line.variantId),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
@@ -352,6 +352,10 @@ class _CartLineRow extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (line.variantLabel != null) ...[
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(line.variantLabel!, style: context.text.caption),
+                  ],
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
                     '${formatInr(line.price)} ${formatUnit(line.unit)}',

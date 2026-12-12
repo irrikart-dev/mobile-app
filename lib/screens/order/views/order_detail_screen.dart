@@ -645,7 +645,7 @@ class _OrderItemRow extends StatelessWidget {
       onTap: () => Navigator.pushNamed(
         context,
         productDetailsScreenRoute,
-        arguments: item.slug,
+        arguments: (slug: item.slug, variantId: item.variantId),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.smd + 2),
@@ -664,6 +664,10 @@ class _OrderItemRow extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  if (item.variantLabel != null) ...[
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(item.variantLabel!, style: context.text.caption),
+                  ],
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
                     'Qty ${item.quantity} · ${formatInr(item.unitPrice)} each',

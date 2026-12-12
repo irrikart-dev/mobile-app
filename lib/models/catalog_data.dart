@@ -382,8 +382,8 @@ class CatalogFilter {
     indexed.sort((a, b) {
       final byKey = switch (sort) {
         CatalogSort.newest => 0,
-        CatalogSort.priceAsc => a.p.price.compareTo(b.p.price),
-        CatalogSort.priceDesc => b.p.price.compareTo(a.p.price),
+        CatalogSort.priceAsc => a.p.fromPrice.compareTo(b.p.fromPrice),
+        CatalogSort.priceDesc => b.p.fromPrice.compareTo(a.p.fromPrice),
         CatalogSort.popular => b.p.reviewCount != a.p.reviewCount
             ? b.p.reviewCount.compareTo(a.p.reviewCount)
             : b.p.rating.compareTo(a.p.rating),

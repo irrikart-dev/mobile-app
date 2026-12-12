@@ -108,6 +108,8 @@ abstract final class AppSnack {
       ..showSnackBar(
         SnackBar(
           duration: duration,
+          // Flutter keeps a snack bar with an action up until it's dismissed.
+          persist: false,
           content: Row(
             children: [
               if (icon != null) ...[

@@ -42,15 +42,17 @@ class CatalogProductCard extends ConsumerWidget {
       wishlistControllerProvider.select((s) => s.contains(product.slug)),
     );
 
+    final open = onTap ??
+        () => Navigator.pushNamed(
+              context,
+              productDetailsScreenRoute,
+              arguments: product.slug,
+            );
+
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1,
       child: PressableScale(
-        onTap: onTap ??
-            () => Navigator.pushNamed(
-                  context,
-                  productDetailsScreenRoute,
-                  arguments: product.slug,
-                ),
+        onTap: open,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -64,7 +66,8 @@ class CatalogProductCard extends ConsumerWidget {
                     ColoredBox(
                       color: c.tint,
                       child: Opacity(
-                        opacity: product.buyable ? 1 : 0.5,
+                        opacity:
+                            product.buyable || product.fromPrice <= 0 ? 1 : 0.5,
                         // Light mode: product shots (white studio backdrop)
                         // are multiplied onto the sage so they sit *in* the
                         // tile instead of as a white square on top of it.
@@ -97,7 +100,7 @@ class CatalogProductCard extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    if (!product.buyable)
+                    if (!product.buyable && product.fromPrice > 0)
                       const Positioned(
                         left: 10,
                         top: 10,
@@ -109,7 +112,7 @@ class CatalogProductCard extends ConsumerWidget {
                       left: 10,
                       child: Align(
                         alignment: Alignment.centerRight,
-                        child: _CartAction(product: product),
+                        child: _CartAction(product: product, onChoose: open),
                       ),
                     ),
                   ],
@@ -140,25 +143,47 @@ class CatalogProductCard extends ConsumerWidget {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Flexible(child: PriceText(product.price)),
-                          const SizedBox(width: 4),
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 2),
-                            child: Text(
-                              '/ ${product.unit}',
-                              style: context.text.captionMuted,
-                            ),
-                          ),
+                          if (product.fromPrice <= 0)
+                            Text(
+                              'Price on request',
+                              style: context.text.label,
+                            )
+                          else ...[
+                            if (product.hasPriceRange)
+                              Padding(
+                                padding:
+                                    const EdgeInsets.only(right: 4, bottom: 2),
+                                child: Text(
+                                  'From',
+                                  style: context.text.captionMuted,
+                                ),
+                              ),
+                            Flexible(child: PriceText(product.fromPrice)),
+                            if (!product.hasPriceRange)
+                              Padding(
+                                padding:
+                                    const EdgeInsets.only(left: 4, bottom: 2),
+                                child: Text(
+                                  '/ ${product.unit}',
+                                  style: context.text.captionMuted,
+                                ),
+                              ),
+                          ],
                         ],
                       ),
                     ),
                     const SizedBox(height: 4),
                     SizedBox(
                       height: 16,
-                      child: RatingLabel(
-                        rating: product.rating,
-                        count: product.reviewCount,
-                      ),
+                      child: product.reviewCount == 0 && product.hasOptions
+                          ? Text(
+                              '${product.variants.length} options',
+                              style: context.text.captionMuted,
+                            )
+                          : RatingLabel(
+                              rating: product.rating,
+                              count: product.reviewCount,
+                            ),
                     ),
                   ],
                 ),
@@ -238,11 +263,13 @@ class WishlistHeart extends StatelessWidget {
 }
 
 /// "Add" button / quantity stepper, depending on whether this product's
-/// variant is already a cart line.
+/// variant is already a cart line. A product with options opens its page
+/// instead ([onChoose]) — which variant to add isn't ours to guess.
 class _CartAction extends ConsumerStatefulWidget {
-  const _CartAction({required this.product});
+  const _CartAction({required this.product, required this.onChoose});
 
   final CatalogProduct product;
+  final VoidCallback onChoose;
 
   @override
   ConsumerState<_CartAction> createState() => _CartActionState();
@@ -272,7 +299,8 @@ class _CartActionState extends ConsumerState<_CartAction> {
     final line = ref.watch(
       cartControllerProvider.select(
         (s) => s.valueOrNull?.items
-            .where((l) => l.variantId == product.variantId)
+            .where(
+                (l) => !product.hasOptions && l.variantId == product.variantId)
             .firstOrNull,
       ),
     );
@@ -301,6 +329,7 @@ class _CartActionState extends ConsumerState<_CartAction> {
                     ? null
                     : () {
                         HapticFeedback.lightImpact();
+                        if (product.hasOptions) return widget.onChoose();
                         _run(() => addToCart(context, ref, product.variantId));
                       },
                 child: SizedBox.square(
@@ -318,7 +347,9 @@ class _CartActionState extends ConsumerState<_CartAction> {
                             Icons.add_rounded,
                             size: 22,
                             color: c.textOnPrimary,
-                            semanticLabel: 'Add to cart',
+                            semanticLabel: product.hasOptions
+                                ? 'Choose options'
+                                : 'Add to cart',
                           ),
                   ),
                 ),

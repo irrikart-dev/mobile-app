@@ -56,14 +56,14 @@ void main() {
       );
     });
 
-    test('price ascending / descending use the default variant price', () {
+    test('price ascending / descending use the lowest variant price', () {
       expect(
         slugs(const CatalogFilter(sort: CatalogSort.priceAsc).apply(all)),
-        ['b', 'd', 'a', 'c', 'e'],
+        ['b', 'e', 'd', 'a', 'c'],
       );
       expect(
         slugs(const CatalogFilter(sort: CatalogSort.priceDesc).apply(all)),
-        ['e', 'c', 'a', 'd', 'b'],
+        ['c', 'a', 'd', 'e', 'b'],
       );
     });
 

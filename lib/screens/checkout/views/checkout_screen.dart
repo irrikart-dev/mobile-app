@@ -691,6 +691,13 @@ class _ItemsSection extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
+                          if (line.variantLabel != null) ...[
+                            const SizedBox(height: AppSpacing.xxs),
+                            Text(
+                              line.variantLabel!,
+                              style: context.text.caption,
+                            ),
+                          ],
                           const SizedBox(height: AppSpacing.xxs),
                           Text(
                             'Qty ${line.quantity} · ${formatInr(line.price)} ${formatUnit(line.unit)}',

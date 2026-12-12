@@ -218,6 +218,7 @@ class OrderItem {
     required this.unitPrice,
     required this.totalPrice,
     this.unit,
+    this.variantLabel,
   });
 
   /// This order item's own id — distinct from [variantId]/[productId]. Use
@@ -226,6 +227,10 @@ class OrderItem {
   final String variantId;
   final String productId;
   final String name;
+
+  /// Which option was bought — `1½" (50 mm) – Threaded`. Null when the
+  /// product has none.
+  final String? variantLabel;
   final String slug;
 
   /// Absolute URL, same convention as the catalogue's `imageUrl`. `null`
@@ -250,6 +255,7 @@ class OrderItem {
       image: json['image'] as String?,
       sku: json['sku'] as String? ?? '',
       unit: json['unit'] as String?,
+      variantLabel: json['variantLabel'] as String?,
       quantity: (json['quantity'] as num).toInt(),
       unitPrice: (json['unitPrice'] as num?) ?? 0,
       totalPrice: (json['totalPrice'] as num?) ?? 0,

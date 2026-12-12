@@ -295,6 +295,8 @@ class _ItemPicker extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
+                if (item.variantLabel != null)
+                  Text(item.variantLabel!, style: context.text.caption),
                 Text(
                   max == 0 ? 'Already returned' : 'Bought ${item.quantity}',
                   style: context.text.captionMuted,

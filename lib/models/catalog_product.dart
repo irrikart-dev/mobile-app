@@ -15,8 +15,7 @@ class CatalogSpec {
 
 /// One purchasable size/pack option of a product (`ProductVariant` on the
 /// backend). Every product has at least one — [CatalogProduct.variantId]
-/// always points at `variants.first`, so screens that don't care about
-/// options keep working unmodified.
+/// always points at `variants.first`.
 class CatalogVariant {
   const CatalogVariant({
     required this.id,
@@ -51,16 +50,34 @@ class CatalogVariant {
 
   bool get isPack => packOfUnit != null;
 
-  bool get buyable => available > 0;
+  /// Imported products sit at ₹0 until an admin prices them — "price not
+  /// set", never "free".
+  bool get hasPrice => price > 0;
 
-  /// Chip label shown in the variant selector — falls back to the unit when
-  /// there's no size/color set, so every variant still reads as something.
-  /// A pack says what's in it: "Dozen · 12 pieces".
-  String get label {
-    final name = size ?? color ?? unit;
+  bool get buyable => available > 0 && hasPrice;
+
+  /// The unit as a choice: "Piece", or what a pack holds: "Dozen · 12 pieces".
+  String get packLabel {
+    final name =
+        unit.isEmpty ? unit : '${unit[0].toUpperCase()}${unit.substring(1)}';
     if (!isPack) return name;
     final base = unitsPerPack == 1 ? packOfUnit! : '${packOfUnit!}s';
-    return '${name[0].toUpperCase()}${name.substring(1)} · $unitsPerPack $base';
+    return '$name · $unitsPerPack $base';
+  }
+
+  /// What sets this variant apart, on one line — `1½" (50 mm) · Brown`. Null
+  /// when it has neither size nor colour. Mirrors the API's `variantLabel`.
+  String? get optionLabel {
+    final parts = [size, color].whereType<String>().where((s) => s.isNotEmpty);
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
+
+  /// [optionLabel] plus the pack, falling back to the unit so every variant
+  /// still reads as something.
+  String get label {
+    final option = optionLabel;
+    if (option == null) return packLabel;
+    return isPack ? '$option · $packLabel' : option;
   }
 
   factory CatalogVariant.fromJson(Map<String, dynamic> json) {
@@ -204,9 +221,35 @@ class CatalogProduct {
   /// Units on hand. Can be `> 0` while [inStock] is `false`.
   final int stockQty;
 
-  /// Show "Add to cart" only when this is true — [inStock] **and**
-  /// [stockQty] `> 0`. Either alone being falsy means display-only.
-  bool get buyable => inStock && stockQty > 0;
+  /// Show "Add to cart" only when this is true — the admin's [inStock]
+  /// switch **and** at least one variant that can be bought.
+  bool get buyable =>
+      inStock &&
+      (variants.isEmpty
+          ? stockQty > 0 && price > 0
+          : variants.any((v) => v.buyable));
+
+  /// More than one variant: the shopper has to choose before buying.
+  bool get hasOptions => variants.length > 1;
+
+  /// Lowest price any variant sells at — [price] is only the first one's.
+  /// 0 when no variant is priced yet.
+  num get fromPrice {
+    final priced = [
+      for (final v in variants)
+        if (v.hasPrice) v.price,
+    ];
+    return priced.isEmpty ? price : priced.reduce((a, b) => a < b ? a : b);
+  }
+
+  /// True when variants sell at different prices ("From ₹…").
+  bool get hasPriceRange =>
+      variants.where((v) => v.hasPrice).map((v) => v.price).toSet().length > 1;
+
+  /// What the product page opens on: the first variant that can be bought,
+  /// else the first. Null when the variant list isn't loaded.
+  CatalogVariant? get defaultVariant =>
+      variants.where((v) => v.buyable).firstOrNull ?? variants.firstOrNull;
 
   /// True when the image must be fetched over the network rather than read
   /// from the bundle. Drives the `Image.asset` / `CachedNetworkImage` choice.

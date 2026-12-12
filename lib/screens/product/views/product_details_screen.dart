@@ -3,35 +3,40 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../components/product/catalog_product_card.dart';
 import '../../../components/ui/ui.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../entry_point_tab.dart';
 import '../../../models/cart_state.dart';
 import '../../../models/catalog_data.dart';
 import '../../../models/catalog_product.dart';
+import '../../../models/variant_options.dart';
 import '../../../models/wishlist_state.dart';
 import '../../../route/route_constants.dart';
 import '../../reviews/view/product_reviews_screen.dart';
 import 'components/add_to_cart_bar.dart';
 import 'components/bulk_order_card.dart';
 import 'components/delivery_info_card.dart';
-import 'components/demo_video_card.dart';
 import 'components/manual_card.dart';
 import 'components/pdp_reviews_section.dart';
 import 'components/pdp_top_bar.dart';
 import 'components/product_gallery.dart';
 import 'components/product_overview.dart';
-import 'components/quick_facts.dart';
 import 'components/spec_table.dart';
 import 'components/variant_selector.dart';
 
-/// Product detail page: a full-bleed sage gallery under floating round
-/// buttons, overlapped by a white rounded sheet (category, name, rating,
-/// price + stock, quick facts, options, then un-boxed sections for the
-/// description, specs, delivery, reviews, bulk quote and related products),
-/// with a sticky quantity + add-to-cart footer.
+/// Product detail page: a full-bleed sage gallery (photos, then the video)
+/// under floating round buttons, overlapped by a white rounded sheet (brand,
+/// name, price + stock, options, then un-boxed sections for the description,
+/// specs, delivery, reviews, bulk quote and related products), with a sticky
+/// quantity + add-to-cart footer. Price, stock, specs and the footer always
+/// describe the selected variant.
 class ProductDetailsScreen extends ConsumerStatefulWidget {
-  const ProductDetailsScreen({super.key, required this.slug});
+  const ProductDetailsScreen({super.key, required this.slug, this.variantId});
 
   final String slug;
+
+  /// Variant to open on (from a cart or order line). Defaults to the first
+  /// one that can be bought.
+  final String? variantId;
 
   @override
   ConsumerState<ProductDetailsScreen> createState() =>
@@ -41,7 +46,7 @@ class ProductDetailsScreen extends ConsumerStatefulWidget {
 class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
   final _scroll = ScrollController();
   int _qty = 1;
-  String? _selectedVariantId;
+  late String? _selectedVariantId = widget.variantId;
 
   @override
   void initState() {
@@ -117,18 +122,18 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
         }
         final variant = product.variants.firstWhere(
           (v) => v.id == _selectedVariantId,
-          orElse: () => product.variants.isNotEmpty
-              ? product.variants.first
-              : CatalogVariant(
-                  id: product.variantId,
-                  sku: product.sku,
-                  size: null,
-                  color: null,
-                  unit: product.unit,
-                  price: product.price,
-                  stockQty: product.stockQty,
-                  available: product.stockQty,
-                ),
+          orElse: () =>
+              product.defaultVariant ??
+              CatalogVariant(
+                id: product.variantId,
+                sku: product.sku,
+                size: null,
+                color: null,
+                unit: product.unit,
+                price: product.price,
+                stockQty: product.stockQty,
+                available: product.stockQty,
+              ),
         );
         final related = data
             .productsInCategory(product.category)
@@ -173,8 +178,9 @@ const BorderRadius _sheetRadius = BorderRadius.vertical(
 
 double _galleryHeight(BuildContext context) {
   final width = MediaQuery.sizeOf(context).width;
-  // Square-ish photo stage under the status bar, capped on tablets.
-  return MediaQuery.paddingOf(context).top + (width * 1.02).clamp(320.0, 520.0);
+  // Photo stage under the status bar, short enough that the first options
+  // clear the cart bar on a phone; capped on tablets.
+  return MediaQuery.paddingOf(context).top + (width * 0.82).clamp(290.0, 520.0);
 }
 
 class _ProductDetailsBody extends ConsumerWidget {
@@ -211,52 +217,6 @@ class _ProductDetailsBody extends ConsumerWidget {
         ),
       );
 
-  List<QuickFact> _facts() {
-    final available = variant.available;
-    return [
-      QuickFact(
-        icon: Icons.inventory_2_rounded,
-        value: !variant.buyable
-            ? 'Sold out'
-            : available > 99
-                ? '99+'
-                : '$available',
-        label: 'Available',
-      ),
-      QuickFact(
-        icon: Icons.straighten_rounded,
-        value: _capitalize(variant.unit),
-        label: 'Sold per',
-      ),
-      if (product.variants.length > 1)
-        QuickFact(
-          icon: Icons.tune_rounded,
-          value: '${product.variants.length}',
-          label: 'Options',
-        )
-      else if (product.reviewCount > 0)
-        QuickFact(
-          icon: Icons.star_rounded,
-          value: product.rating.toStringAsFixed(1),
-          label: 'Rating',
-        )
-      else
-        const QuickFact(
-          icon: Icons.verified_user_rounded,
-          value: 'Prepaid',
-          label: 'Secure pay',
-        ),
-      const QuickFact(
-        icon: Icons.local_shipping_rounded,
-        value: '24–48h',
-        label: 'Dispatch',
-      ),
-    ];
-  }
-
-  static String _capitalize(String s) =>
-      s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
@@ -269,6 +229,19 @@ class _ProductDetailsBody extends ConsumerWidget {
         : [if (product.displayImage != null) product.displayImage!];
     final topInset = MediaQuery.paddingOf(context).top;
     final galleryHeight = _galleryHeight(context);
+    final options = VariantOptions.of(product.variants);
+    final buyable = product.inStock && variant.buyable;
+    final brand = product.brandName ?? '';
+    final specs = [
+      for (var i = 0; i < options.axes.length; i++)
+        CatalogSpec(
+          label: options.axes[i].title,
+          value: options.valueOf(variant, i),
+        ),
+      ...product.specs,
+      if (brand.isNotEmpty) CatalogSpec(label: 'Brand', value: brand),
+      if (variant.sku.isNotEmpty) CatalogSpec(label: 'SKU', value: variant.sku),
+    ];
 
     final sections = <Widget>[
       if (product.features.isNotEmpty || product.description.trim().isNotEmpty)
@@ -279,11 +252,11 @@ class _ProductDetailsBody extends ConsumerWidget {
             description: product.description,
           ),
         ),
-      if (product.specs.isNotEmpty)
+      if (specs.isNotEmpty)
         _Section(
           title: 'Specifications',
           gap: AppSpacing.xs,
-          child: SpecTable(specs: product.specs),
+          child: SpecTable(specs: specs),
         ),
       if (product.manualUrl != null && product.manualUrl!.isNotEmpty)
         _Section(
@@ -299,12 +272,6 @@ class _ProductDetailsBody extends ConsumerWidget {
               Navigator.pushNamed(context, productReturnsScreenRoute),
         ),
       ),
-      if (product.videoUrl != null && product.videoUrl!.isNotEmpty)
-        _Section(
-          title: 'See it in action',
-          gap: AppSpacing.xs,
-          child: DemoVideoCard(url: product.videoUrl!),
-        ),
       _Section(
         title: 'Ratings & reviews',
         onSeeAll: () => _openReviews(context),
@@ -328,7 +295,7 @@ class _ProductDetailsBody extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(
               _pad,
-              AppSpacing.xl - 4,
+              AppSpacing.lg,
               _pad,
               AppSpacing.xl - 4,
             ),
@@ -336,7 +303,8 @@ class _ProductDetailsBody extends ConsumerWidget {
               product: product,
               categoryLabel: categoryLabel,
               variant: variant,
-              facts: _facts(),
+              buyable: buyable,
+              options: options,
               onRatingTap: () => _openReviews(context),
               onVariantChanged: onVariantChanged,
             ),
@@ -375,6 +343,7 @@ class _ProductDetailsBody extends ConsumerWidget {
       bottomNavigationBar: AddToCartBar(
         product: product,
         variant: variant,
+        buyable: buyable,
         qty: qty,
         maxQty: maxQty,
         onQtyChanged: onQtyChanged,
@@ -400,9 +369,10 @@ class _ProductDetailsBody extends ConsumerWidget {
                         images: galleryImages,
                         isRemote:
                             product.images.isNotEmpty || product.hasRemoteImage,
+                        videoUrl: product.videoUrl,
                         height: galleryHeight,
                         overlap: _overlap,
-                        dimmed: !variant.buyable,
+                        dimmed: variant.hasPrice && !buyable,
                       ),
                     ),
                     Padding(
@@ -492,7 +462,8 @@ class _TitleBlock extends StatelessWidget {
     required this.product,
     required this.categoryLabel,
     required this.variant,
-    required this.facts,
+    required this.buyable,
+    required this.options,
     required this.onRatingTap,
     required this.onVariantChanged,
   });
@@ -500,93 +471,115 @@ class _TitleBlock extends StatelessWidget {
   final CatalogProduct product;
   final String categoryLabel;
   final CatalogVariant variant;
-  final List<QuickFact> facts;
+  final bool buyable;
+  final VariantOptions options;
   final VoidCallback onRatingTap;
   final ValueChanged<String> onVariantChanged;
+
+  /// The tagline, unless it only repeats the start of the description —
+  /// imported ones are the description cut short with an ellipsis.
+  String get _tagline {
+    final tagline = product.tagline.trim();
+    final start = tagline.replaceFirst(RegExp(r'\s*(…|\.\.\.)$'), '');
+    return product.description.trim().startsWith(start) ? '' : tagline;
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final (label, tone) = !variant.buyable
+    final (label, tone) = !buyable
         ? ('Out of stock', Tone.error)
         : variant.available <= 5
             ? ('Only ${variant.available} left', Tone.warning)
             : ('In stock', Tone.success);
+    final overline = [product.brandName ?? '', categoryLabel]
+        .where((s) => s.isNotEmpty)
+        .join(' · ');
+    final tagline = _tagline;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (categoryLabel.isNotEmpty) ...[
+        if (overline.isNotEmpty) ...[
           Text(
-            categoryLabel.toUpperCase(),
+            overline.toUpperCase(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: context.text.overline.copyWith(color: c.primary),
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.xs + 2),
         ],
         Text(product.name, style: context.text.h1),
-        if (product.tagline.trim().isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.xs + 2),
-          Text(product.tagline, style: context.text.bodySecondary),
-        ],
-        const SizedBox(height: AppSpacing.sm),
-        InkWell(
-          onTap: onRatingTap,
-          borderRadius: AppRadius.xsAll,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                RatingLabel(
-                  rating: product.rating,
-                  count: product.reviewCount,
-                  compact: false,
-                ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  size: AppIconSize.sm,
-                  color: c.textMuted,
-                ),
-              ],
-            ),
+        if (tagline.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            tagline,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.bodySecondary,
           ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
+        ],
+        // With no reviews yet, the reviews section below says so.
+        if (product.reviewCount > 0)
+          InkWell(
+            onTap: onRatingTap,
+            borderRadius: AppRadius.xsAll,
+            child: Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.sm),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Flexible(child: PriceText(variant.price, large: true)),
-                  const SizedBox(width: AppSpacing.xs + 2),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 3),
-                    child: Text(
-                      '/ ${variant.unit}',
-                      style: context.text.caption,
-                    ),
+                  RatingLabel(
+                    rating: product.rating,
+                    count: product.reviewCount,
+                    compact: false,
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: AppIconSize.sm,
+                    color: c.textMuted,
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 3),
-              child: StatusPill(label: label, tone: tone, dot: true),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text('Inclusive of all taxes', style: context.text.captionMuted),
-        const SizedBox(height: AppSpacing.lg),
-        QuickFactsRow(facts: facts),
-        if (product.variants.length > 1) ...[
-          const SizedBox(height: AppSpacing.lg + 4),
+          ),
+        const SizedBox(height: AppSpacing.smd),
+        if (variant.hasPrice) ...[
+          Row(
+            children: [
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: formatInr(variant.price),
+                        style: context.text.priceLarge,
+                      ),
+                      TextSpan(
+                        text: '  ${formatUnit(variant.unit)} · incl. taxes',
+                        style: context.text.caption,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              StatusPill(label: label, tone: tone, dot: true),
+            ],
+          ),
+        ] else ...[
+          Text('Price on request', style: context.text.h2),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            'Ask for a quote and our team will get back to you.',
+            style: context.text.captionMuted,
+          ),
+        ],
+        if (options.axes.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.md),
           VariantSelector(
-            variants: product.variants,
-            selectedId: variant.id,
+            options: options,
+            selected: variant,
             onSelected: onVariantChanged,
           ),
         ],
@@ -630,8 +623,10 @@ class _PdpSkeleton extends StatelessWidget {
     final c = context.colors;
     final topInset = MediaQuery.paddingOf(context).top;
     final galleryHeight = _galleryHeight(context);
-    const tile = Expanded(
-      child: ShimmerBox(height: 92, borderRadius: AppRadius.lgAll),
+    const tile = ShimmerBox(
+      height: 44,
+      width: 84,
+      borderRadius: AppRadius.mdAll,
     );
 
     return Scaffold(
@@ -671,11 +666,9 @@ class _PdpSkeleton extends StatelessWidget {
                       Row(
                         children: [
                           tile,
-                          SizedBox(width: AppSpacing.smd - 2),
+                          SizedBox(width: AppSpacing.sm),
                           tile,
-                          SizedBox(width: AppSpacing.smd - 2),
-                          tile,
-                          SizedBox(width: AppSpacing.smd - 2),
+                          SizedBox(width: AppSpacing.sm),
                           tile,
                         ],
                       ),

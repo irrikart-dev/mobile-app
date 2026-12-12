@@ -36,28 +36,20 @@ void _mockAssets(WidgetTester t) {
         if (p['slug'] == 'rps-select') {
           final img = p['image'] as String;
           p['images'] = [img, img, img, img];
+          p['brandName'] = 'Irriworld';
+          p['videoUrl'] = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ';
           p['variants'] = [
-            {
-              'id': 'v1',
-              'size': '1/2" inlet',
-              'unit': 'piece',
-              'price': 1619,
-              'stockQty': 40,
-            },
-            {
-              'id': 'v2',
-              'size': '3/4" inlet',
-              'unit': 'piece',
-              'price': 1749,
-              'stockQty': 12,
-            },
-            {
-              'id': 'v3',
-              'size': '1" inlet',
-              'unit': 'piece',
-              'price': 1990,
-              'stockQty': 0,
-            },
+            for (final (i, size)
+                in ['1½" (50 mm)', '2" (63 mm)', '3" (90 mm)'].indexed)
+              for (final (j, end) in ['Threaded', 'Solvent'].indexed)
+                {
+                  'id': 'v$i$j',
+                  'sku': 'IK-RPS-$i$j',
+                  'size': '$size – $end',
+                  'unit': 'piece',
+                  'price': 1619 + i * 130 + j * 40,
+                  'stockQty': i == 2 && j == 0 ? 0 : 12,
+                },
           ];
         }
       }

@@ -10,18 +10,20 @@ import '../../../../core/network/api_envelope.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../models/catalog_product.dart';
 import '../../../../route/route_constants.dart';
+import '../../../rfq/views/quote_requests_screen.dart';
 
 /// Sticky PDP footer: quantity stepper + a pill "Add to cart · ₹total".
 ///
 /// "Add to cart" re-fetches the product live first (contract rule — price
 /// and stock are what's most likely to have moved since the screen loaded).
 /// Once added, the button becomes "Go to cart" until the option or quantity
-/// changes.
+/// changes. A variant nobody has priced yet offers a quote request instead.
 class AddToCartBar extends ConsumerStatefulWidget {
   const AddToCartBar({
     super.key,
     required this.product,
     required this.variant,
+    required this.buyable,
     required this.qty,
     required this.maxQty,
     required this.onQtyChanged,
@@ -30,6 +32,9 @@ class AddToCartBar extends ConsumerStatefulWidget {
 
   final CatalogProduct product;
   final CatalogVariant variant;
+
+  /// [variant] is in stock and the product is switched on for sale.
+  final bool buyable;
   final int qty;
 
   /// Upper bound for the stepper — what can actually be bought.
@@ -63,11 +68,10 @@ class _AddToCartBarState extends ConsumerState<AddToCartBar> {
   Future<void> _addToCart() async {
     if (_busy) return;
     final variant = widget.variant;
-    if (!variant.buyable) return;
+    if (!widget.buyable) return;
     // addToCart applies the optimistic cart update synchronously, then
     // handles the "items from another seller" conflict (offer a new cart).
-    final pending =
-        addToCart(context, ref, variant.id, quantity: widget.qty);
+    final pending = addToCart(context, ref, variant.id, quantity: widget.qty);
     unawaited(HapticFeedback.mediumImpact());
     setState(() {
       _busy = true;
@@ -75,7 +79,9 @@ class _AddToCartBarState extends ConsumerState<AddToCartBar> {
     });
     AppSnack.show(
       context,
-      'Added ${widget.product.name} to cart',
+      widget.product.hasOptions
+          ? 'Added ${variant.label} to cart'
+          : 'Added ${widget.product.name} to cart',
       tone: Tone.success,
       actionLabel: 'View cart',
       onAction: widget.onGoToCart,
@@ -108,28 +114,40 @@ class _AddToCartBarState extends ConsumerState<AddToCartBar> {
   @override
   Widget build(BuildContext context) {
     final variant = widget.variant;
-    final buyable = variant.buyable;
+    final buyable = widget.buyable;
     final total = formatInr(variant.price * widget.qty);
 
-    final Widget action = !buyable
-        ? const AppButton(
-            key: ValueKey('oos'),
-            label: 'Out of stock',
-            onPressed: null,
+    final Widget action = !variant.hasPrice
+        ? AppButton(
+            key: const ValueKey('quote'),
+            label: 'Request a quote',
+            onPressed: () => showQuoteRequestSheet(
+              context,
+              productId: widget.product.id,
+              productName: widget.product.hasOptions
+                  ? '${widget.product.name} (${variant.label})'
+                  : widget.product.name,
+            ),
           )
-        : _added
-            ? AppButton(
-                key: const ValueKey('go'),
-                label: 'Go to cart',
-                trailingIcon: Icons.arrow_forward_rounded,
-                onPressed: widget.onGoToCart,
+        : !buyable
+            ? const AppButton(
+                key: ValueKey('oos'),
+                label: 'Out of stock',
+                onPressed: null,
               )
-            : AppButton(
-                key: const ValueKey('add'),
-                label: 'Add to cart · $total',
-                loading: _busy,
-                onPressed: _addToCart,
-              );
+            : _added
+                ? AppButton(
+                    key: const ValueKey('go'),
+                    label: 'Go to cart',
+                    trailingIcon: Icons.arrow_forward_rounded,
+                    onPressed: widget.onGoToCart,
+                  )
+                : AppButton(
+                    key: const ValueKey('add'),
+                    label: 'Add to cart · $total',
+                    loading: _busy,
+                    onPressed: _addToCart,
+                  );
 
     // Floating liquid-glass bar; the product page scrolls behind it.
     return SafeArea(
