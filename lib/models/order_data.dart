@@ -730,6 +730,8 @@ class CouponOffer {
     required this.code,
     required this.type,
     required this.value,
+    this.buyQty,
+    this.getQty,
     this.description,
     this.minCartValue,
     this.expiresAt,
@@ -740,9 +742,12 @@ class CouponOffer {
   final String code;
   final String? description;
 
-  /// `FLAT` (rupees off) or `PERCENT` (of the subtotal).
+  /// `FLAT` (rupees off), `PERCENT` (of the subtotal) or `BUY_X_GET_Y`
+  /// (per item: buy [buyQty], get [getQty] more free; [value] unused).
   final String type;
   final num value;
+  final int? buyQty;
+  final int? getQty;
   final num? minCartValue;
   final DateTime? expiresAt;
   final bool firstOrderOnly;
@@ -750,16 +755,20 @@ class CouponOffer {
   /// Issued to this customer alone.
   final bool personal;
 
-  /// "₹50 off" / "10% off".
-  String get headline => type == 'PERCENT'
-      ? '${value % 1 == 0 ? value.toInt() : value}% off'
-      : '₹${value % 1 == 0 ? value.toInt() : value} off';
+  /// "₹50 off" / "10% off" / "Buy 1 get 1 free".
+  String get headline => switch (type) {
+        'BUY_X_GET_Y' => 'Buy $buyQty get $getQty free',
+        'PERCENT' => '${value % 1 == 0 ? value.toInt() : value}% off',
+        _ => '₹${value % 1 == 0 ? value.toInt() : value} off',
+      };
 
   factory CouponOffer.fromJson(Map<String, dynamic> json) => CouponOffer(
         code: json['code'] as String,
         description: json['description'] as String?,
         type: json['type'] as String? ?? 'FLAT',
         value: (json['value'] as num?) ?? 0,
+        buyQty: json['buyQty'] as int?,
+        getQty: json['getQty'] as int?,
         minCartValue: json['minCartValue'] as num?,
         expiresAt: _parseDateOrNull(json['expiresAt']),
         firstOrderOnly: json['firstOrderOnly'] as bool? ?? false,
