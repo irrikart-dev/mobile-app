@@ -13,6 +13,11 @@ class CatalogSpec {
   }
 }
 
+/// "pack of 4" for a pack, else the unit as is ("piece", "meter", "kg").
+/// Mirrors the API's `unitLabel`.
+String formatPackUnit(String unit, int unitsPerPack) =>
+    unit == 'pack' && unitsPerPack > 1 ? 'pack of $unitsPerPack' : unit;
+
 /// One purchasable size/pack option of a product (`ProductVariant` on the
 /// backend). Every product has at least one — [CatalogProduct.variantId]
 /// always points at `variants.first`.
@@ -48,7 +53,7 @@ class CatalogVariant {
   final String? packOfUnit;
   final int unitsPerPack;
 
-  bool get isPack => packOfUnit != null;
+  bool get isPack => packOfUnit != null || unit == 'pack';
 
   /// Imported products sit at ₹0 until an admin prices them — "price not
   /// set", never "free".
@@ -56,11 +61,17 @@ class CatalogVariant {
 
   bool get buyable => available > 0 && hasPrice;
 
-  /// The unit as a choice: "Piece", or what a pack holds: "Dozen · 12 pieces".
+  /// "piece", "kg", "pack of 4" — for "₹120 / pack of 4".
+  String get unitLabel => formatPackUnit(unit, unitsPerPack);
+
+  /// The unit as a choice: "Piece", "Pack of 4", or what a pack drawn from
+  /// another variant holds: "Dozen · 12 pieces".
   String get packLabel {
-    final name =
-        unit.isEmpty ? unit : '${unit[0].toUpperCase()}${unit.substring(1)}';
-    if (!isPack) return name;
+    final label = unitLabel;
+    final name = label.isEmpty
+        ? label
+        : '${label[0].toUpperCase()}${label.substring(1)}';
+    if (packOfUnit == null || unit == 'pack') return name;
     final base = unitsPerPack == 1 ? packOfUnit! : '${packOfUnit!}s';
     return '$name · $unitsPerPack $base';
   }
@@ -204,8 +215,8 @@ class CatalogProduct {
   final List<String> features;
   final List<CatalogSpec> specs;
 
-  /// Pack unit label: `piece`, `set`, `roll`, `pack`, `box`, `metre`, `kg`,
-  /// `litre`.
+  /// How the default variant is sold, for display: `piece`, `meter`, `kg`,
+  /// or `pack of 4`.
   final String unit;
 
   /// Selling price, INR. A JSON number with up to 2 decimal places — never
@@ -286,7 +297,10 @@ class CatalogProduct {
       specs: ((json['specs'] as List?) ?? const [])
           .map((e) => CatalogSpec.fromJson(e as Map<String, dynamic>))
           .toList(),
-      unit: json['unit'] as String? ?? 'piece',
+      unit: formatPackUnit(
+        json['unit'] as String? ?? 'piece',
+        (json['unitsPerPack'] as num?)?.toInt() ?? 1,
+      ),
       price: (json['price'] as num?) ?? 0,
       rating: (json['rating'] as num?)?.toDouble() ?? 0,
       reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,

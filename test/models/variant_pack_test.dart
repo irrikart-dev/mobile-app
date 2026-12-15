@@ -18,4 +18,18 @@ void main() {
     expect([piece.isPack, piece.label], [false, 'Piece']);
     expect([dozen.isPack, dozen.label, dozen.available], [true, 'Dozen · 12 pieces', 4]);
   });
+
+  test('a pack with its own stock says how many it holds', () {
+    final pack = CatalogVariant.fromJson({
+      'id': 'v3',
+      'size': '16mm',
+      'unit': 'pack',
+      'price': 120,
+      'stockQty': 9,
+      'unitsPerPack': 4,
+    });
+    final meter = CatalogVariant.fromJson({'id': 'v4', 'unit': 'meter', 'price': 8});
+    expect([pack.isPack, pack.unitLabel, pack.label], [true, 'pack of 4', '16mm · Pack of 4']);
+    expect([meter.isPack, meter.unitLabel, meter.label], [false, 'meter', 'Meter']);
+  });
 }

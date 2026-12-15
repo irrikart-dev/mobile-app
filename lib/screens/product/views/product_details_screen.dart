@@ -556,7 +556,7 @@ class _TitleBlock extends StatelessWidget {
                         style: context.text.priceLarge,
                       ),
                       TextSpan(
-                        text: '  ${formatUnit(variant.unit)} · incl. taxes',
+                        text: '  ${formatUnit(variant.unitLabel)} · incl. taxes',
                         style: context.text.caption,
                       ),
                     ],

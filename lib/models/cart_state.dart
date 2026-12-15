@@ -626,7 +626,7 @@ CartLine guestLineFor(
     slug: product.slug,
     image: product.displayImage,
     sku: variant?.sku ?? product.sku,
-    unit: variant?.unit ?? product.unit,
+    unit: variant?.unitLabel ?? product.unit,
     quantity: quantity,
     price: price,
     lineTotal: price * quantity,
