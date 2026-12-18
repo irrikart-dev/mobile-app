@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../components/ui/ui.dart';
 import '../../../../core/utils/whatsapp_launcher.dart';
+import '../../../rfq/views/quote_requests_screen.dart';
+import 'bulk_crates_art.dart';
 
 /// One-line "offline" notice: a small warning pill, not a banner block.
 class HomeOfflineNotice extends StatelessWidget {
@@ -108,82 +110,191 @@ class HomeTrustStrip extends StatelessWidget {
   }
 }
 
-/// Bulk-order promo: a sage block with copy and a pill CTA on the left and
-/// a geometric brand mosaic bleeding off the right edge. Opens a WhatsApp
-/// chat for a quote.
+/// Bulk-order promo: a deep brand-colour card with an illustrated pallet of
+/// cartons on the right. The main CTA opens the bulk-quote form (which reaches
+/// the team by email and WhatsApp); the chat chip opens WhatsApp directly.
 class HomeBulkOrderCard extends StatelessWidget {
   const HomeBulkOrderCard({super.key});
 
-  static const double _artWidth = 104;
+  static const double _artWidth = 118;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final deep = Color.lerp(c.primary, Colors.black, 0.42)!;
+    const onCard = Colors.white;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
       child: ClipRRect(
         borderRadius: AppRadius.xlAll,
-        child: ColoredBox(
-          color: c.tint,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [c.primary, deep],
+            ),
+          ),
           child: Stack(
             children: [
-              const Positioned(
-                right: 0,
-                top: 0,
-                bottom: 0,
-                width: _artWidth,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(AppRadius.xl),
-                    bottomLeft: Radius.circular(AppRadius.xl),
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.cover,
-                    alignment: Alignment.centerLeft,
-                    child: SizedBox(
-                      width: _artWidth,
-                      child: GeoMosaic(variant: 4),
+              // big faint ring for depth behind the art
+              Positioned(
+                right: -60,
+                top: -50,
+                child: Container(
+                  width: 210,
+                  height: 210,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      width: 26,
                     ),
                   ),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.mdPlus,
-                  AppSpacing.lg,
-                  _artWidth + AppSpacing.mdPlus,
-                  AppSpacing.lg,
-                ),
+                padding: const EdgeInsets.all(AppSpacing.mdPlus),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'BULK ORDERS',
-                      style: context.text.overline.copyWith(
-                        color: c.onPrimarySoft,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text('Buying in bulk?', style: context.text.h2),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      'Special pricing for farms and FPOs on kits, pipes '
-                      'and fittings.',
-                      style: context.text.bodySecondary,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.sm,
+                                  vertical: 3,
+                                ),
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFF8FD31D),
+                                  borderRadius: AppRadius.pillAll,
+                                ),
+                                child: Text(
+                                  'WHOLESALE PRICES',
+                                  style: context.text.overline.copyWith(
+                                    color: const Color(0xFF1E2A10),
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.smd),
+                              Text(
+                                'Buying in bulk?',
+                                style: context.text.h2.copyWith(color: onCard),
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                'Dealer rates for farms, FPOs and contractors '
+                                'on kits, pipes and fittings.',
+                                style: context.text.bodySecondary.copyWith(
+                                  color: onCard.withValues(alpha: 0.82),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(
+                          width: _artWidth,
+                          height: _artWidth,
+                          child: BulkCratesArt(),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: AppSpacing.mdPlus),
-                    AppButton(
-                      label: 'Get a quote',
-                      icon: Icons.chat_rounded,
-                      size: AppButtonSize.sm,
-                      expand: false,
-                      onPressed: () => openWhatsAppSupport(
-                        context,
-                        message: 'Hi IrriKart, I would like a quote for a '
-                            'bulk order.',
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: _CardPill(
+                            label: 'Get a quote',
+                            icon: Icons.request_quote_rounded,
+                            filled: true,
+                            ink: deep,
+                            onTap: () => showQuoteRequestSheet(context),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          flex: 2,
+                          child: _CardPill(
+                            label: 'Chat',
+                            icon: Icons.chat_rounded,
+                            filled: false,
+                            ink: onCard,
+                            onTap: () => openWhatsAppSupport(
+                              context,
+                              message:
+                                  'Hi IrriKart, I would like a quote for a '
+                                  'bulk order.',
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// White (filled) or outlined pill button sized for the bulk card.
+class _CardPill extends StatelessWidget {
+  const _CardPill({
+    required this.label,
+    required this.icon,
+    required this.filled,
+    required this.ink,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool filled;
+  final Color ink;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = filled ? ink : Colors.white;
+    return Material(
+      color: filled ? Colors.white : Colors.transparent,
+      shape: StadiumBorder(
+        side: filled
+            ? BorderSide.none
+            : BorderSide(color: Colors.white.withValues(alpha: 0.55)),
+      ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.smd,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 17, color: fg),
+              const SizedBox(width: AppSpacing.xs),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.label.copyWith(
+                    color: fg,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],

@@ -11,6 +11,7 @@ class PdpTopBar extends StatelessWidget {
     super.key,
     required this.progress,
     required this.title,
+    this.price,
     required this.onBack,
     required this.wishlisted,
     required this.onWishlist,
@@ -20,6 +21,9 @@ class PdpTopBar extends StatelessWidget {
 
   final double progress;
   final String title;
+
+  /// "₹1,200 / pack of 4" shown under the title once the bar turns solid.
+  final String? price;
   final VoidCallback onBack;
   final bool wishlisted;
   final VoidCallback onWishlist;
@@ -78,11 +82,27 @@ class PdpTopBar extends StatelessWidget {
         Expanded(
           child: Opacity(
             opacity: ((t - 0.5) * 2).clamp(0.0, 1.0),
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.text.h3,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.h3,
+                ),
+                if (price != null)
+                  Text(
+                    price!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.label.copyWith(
+                      color: c.primary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+              ],
             ),
           ),
         ),

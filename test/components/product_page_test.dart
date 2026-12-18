@@ -73,11 +73,11 @@ void main() {
     await t.pumpAndSettle();
 
     // Opens on the first variant in stock, not the sold-out default.
-    expect(find.text('Add to cart · ₹101'), findsOneWidget);
+    expect(find.textContaining('· ₹101'), findsOneWidget);
 
     await t.tap(find.text('3" (90 mm)').last);
     await t.pumpAndSettle();
-    await t.tap(find.text('Add to cart · ₹103'));
+    await t.tap(find.textContaining('· ₹103'));
     await t.pump(const Duration(seconds: 1));
 
     final cart = ProviderScope.containerOf(

@@ -5,9 +5,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:irrikart/core/auth/auth_service.dart';
+import 'package:irrikart/core/auth/profile_api.dart';
 import 'package:irrikart/screens/auth/views/auth_screen.dart';
+import 'package:irrikart/screens/auth/views/terms_acceptance_screen.dart';
 import 'package:irrikart/screens/auth/views/components/otp_code_field.dart';
-import 'package:irrikart/screens/auth/views/components/terms_consent.dart';
 import 'package:irrikart/screens/profile/views/account_providers.dart';
 import 'package:irrikart/screens/user_info/views/user_info_screen.dart';
 
@@ -70,15 +71,14 @@ class _PushedState extends State<_Pushed> {
   Widget build(BuildContext context) => const Scaffold();
 }
 
-final _available = [authServiceProvider.overrideWithValue(_FakeAuth())];
-
-Future<void> _tickTerms(WidgetTester t) async {
-  await t.tap(find.byType(Checkbox));
-  await t.pump();
+class _NoProfile extends Fake implements ProfileApi {
+  @override
+  Future<String?> acceptedTermsVersion() async => null;
 }
 
+final _available = [authServiceProvider.overrideWithValue(_FakeAuth())];
+
 Future<void> _toOtpStep(WidgetTester t) async {
-  await _tickTerms(t);
   await t.enterText(find.byType(TextFormField).first, '9876543210');
   await t.tap(find.text('Continue'));
   await t.pump();
@@ -115,26 +115,19 @@ void main() {
         dark: dark,
         overrides: _available,
         before: (t) async {
-          await _tickTerms(t);
           await t.enterText(find.byType(TextFormField).first, '98765');
           await t.pump();
         },
       ),
     );
     testWidgets(
-      'auth nudge $dark',
+      'terms acceptance $dark',
       (t) => shot(
         t,
-        'auth_nudge',
-        const AuthScreen(),
+        'terms_acceptance',
+        const TermsAcceptanceScreen(),
         dark: dark,
-        overrides: _available,
-        before: (t) async {
-          await t.tap(find.text('Continue with Google'));
-          await t.pump(const Duration(seconds: 1));
-          expect(find.text('Please accept to continue'), findsOneWidget);
-          expect(find.byType(TermsConsent), findsOneWidget);
-        },
+        overrides: [..._available, profileApiProvider.overrideWithValue(_NoProfile())],
       ),
     );
     testWidgets(
@@ -157,7 +150,6 @@ void main() {
         dark: dark,
         overrides: _available,
         before: (t) async {
-          await _tickTerms(t);
           await t.tap(find.text('Continue with email'));
           await t.pump();
           await t.pump(const Duration(seconds: 1));
@@ -173,7 +165,6 @@ void main() {
         dark: dark,
         overrides: _available,
         before: (t) async {
-          await _tickTerms(t);
           await t.tap(find.text('Continue with email'));
           await t.pump();
           await t.pump(const Duration(seconds: 1));
@@ -192,7 +183,6 @@ void main() {
         dark: dark,
         overrides: _available,
         before: (t) async {
-          await _tickTerms(t);
           await t.tap(find.text('Continue with email'));
           await t.pump();
           await t.pump(const Duration(seconds: 1));

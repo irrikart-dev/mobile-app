@@ -9,6 +9,7 @@ import '../../../core/auth/auth_service.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../entry_point_tab.dart';
 import '../../../models/cart_state.dart';
+import '../../../models/order_data.dart';
 import '../../../route/route_constants.dart';
 import '../../order/views/order_ui.dart';
 
@@ -184,6 +185,7 @@ class _CartList extends ConsumerWidget {
               onRemove: () => _remove(snackContext, ref, cart.items[i]),
             ),
           ],
+          const _OfferHints(),
           const SizedBox(height: AppSpacing.md),
           AppCard(
             padding: const EdgeInsets.fromLTRB(
@@ -286,6 +288,42 @@ class _CartList extends ConsumerWidget {
 
 /// One cart line: sage product tile, name, unit price, line total and a
 /// compact stepper — no card frame, rows are split by hairlines.
+/// Buy-X-get-Y status for a signed-in cart: what an automatic offer already
+/// gives ("Buy 1 Get 1 applied: you save ₹240") and how close the cart is to
+/// the next one ("Add 1 more eligible item to get 1 free"). Same server quote
+/// checkout uses, so it never promises what checkout won't give.
+class _OfferHints extends ConsumerWidget {
+  const _OfferHints();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(isSignedInProvider)) return const SizedBox.shrink();
+    final quote = ref.watch(checkoutQuoteProvider(null)).valueOrNull;
+    if (quote == null) return const SizedBox.shrink();
+    final applied = quote.couponAutoApplied && quote.discount > 0;
+    if (!applied && quote.offerHints.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (applied)
+            InlineBanner(
+              message: '${quote.couponDescription ?? 'Offer'} applied: you '
+                  'save ${formatInr(quote.discount)} at checkout.',
+              tone: Tone.success,
+            ),
+          for (final hint in quote.offerHints) ...[
+            if (applied || hint != quote.offerHints.first)
+              const SizedBox(height: AppSpacing.sm),
+            InlineBanner(message: hint, tone: Tone.info),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _CartLineRow extends StatelessWidget {
   const _CartLineRow({
     super.key,

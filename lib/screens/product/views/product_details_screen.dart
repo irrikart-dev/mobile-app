@@ -178,9 +178,9 @@ const BorderRadius _sheetRadius = BorderRadius.vertical(
 
 double _galleryHeight(BuildContext context) {
   final width = MediaQuery.sizeOf(context).width;
-  // Photo stage under the status bar, short enough that the first options
-  // clear the cart bar on a phone; capped on tablets.
-  return MediaQuery.paddingOf(context).top + (width * 0.82).clamp(290.0, 520.0);
+  // Full-bleed photo stage under the status bar: roughly square so a product
+  // shot fills it edge to edge; capped on tablets.
+  return MediaQuery.paddingOf(context).top + (width * 0.96).clamp(300.0, 560.0);
 }
 
 class _ProductDetailsBody extends ConsumerWidget {
@@ -243,6 +243,9 @@ class _ProductDetailsBody extends ConsumerWidget {
       if (variant.sku.isNotEmpty) CatalogSpec(label: 'SKU', value: variant.sku),
     ];
 
+    final hasManual =
+        product.manualUrl != null && product.manualUrl!.isNotEmpty;
+
     final sections = <Widget>[
       if (product.features.isNotEmpty || product.description.trim().isNotEmpty)
         _Section(
@@ -252,17 +255,22 @@ class _ProductDetailsBody extends ConsumerWidget {
             description: product.description,
           ),
         ),
-      if (specs.isNotEmpty)
+      // The manual PDF lives inside Specifications, right under the table
+      // (client feedback), so it shows even when a product has no spec rows.
+      if (specs.isNotEmpty || hasManual)
         _Section(
           title: 'Specifications',
           gap: AppSpacing.xs,
-          child: SpecTable(specs: specs),
-        ),
-      if (product.manualUrl != null && product.manualUrl!.isNotEmpty)
-        _Section(
-          title: 'Product manual',
-          gap: AppSpacing.xs,
-          child: ManualCard(url: product.manualUrl!),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (specs.isNotEmpty) SpecTable(specs: specs),
+              if (hasManual) ...[
+                if (specs.isNotEmpty) const SizedBox(height: AppSpacing.smd),
+                ManualCard(url: product.manualUrl!),
+              ],
+            ],
+          ),
         ),
       _Section(
         title: 'Delivery & returns',
@@ -398,6 +406,9 @@ class _ProductDetailsBody extends ConsumerWidget {
                 return PdpTopBar(
                   progress: progress,
                   title: product.name,
+                  price: variant.hasPrice
+                      ? '${formatInr(variant.price)} ${formatUnit(variant.unitLabel)}'
+                      : null,
                   onBack: () => Navigator.maybePop(context),
                   wishlisted: isWishlisted,
                   onWishlist: () =>
@@ -457,6 +468,10 @@ class _Section extends StatelessWidget {
   }
 }
 
+/// "18" for 18.0, "2.5" for 2.5.
+String _gst(num rate) =>
+    rate == rate.roundToDouble() ? rate.toInt().toString() : rate.toString();
+
 class _TitleBlock extends StatelessWidget {
   const _TitleBlock({
     required this.product,
@@ -510,8 +525,67 @@ class _TitleBlock extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs + 2),
         ],
         Text(product.name, style: context.text.h1),
+        // The price sits right under the name, big and in brand colour, so
+        // it reads as part of the title (client feedback: never small or
+        // hidden).
+        const SizedBox(height: AppSpacing.sm),
+        if (variant.hasPrice) ...[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Flexible(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: formatInr(variant.price),
+                        style: context.text.priceLarge.copyWith(
+                          fontSize: 30,
+                          color: c.primary,
+                          height: 1.1,
+                        ),
+                      ),
+                      TextSpan(
+                        text: '  ${formatUnit(variant.unitLabel)}',
+                        style: context.text.body.copyWith(
+                          color: c.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: StatusPill(label: label, tone: tone, dot: true),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            product.gstRate != null && product.gstRate! > 0
+                ? 'Inclusive of ${_gst(product.gstRate!)}% GST'
+                : 'Inclusive of all taxes',
+            style: context.text.caption.copyWith(
+              color: c.textSecondary,
+              fontSize: 13,
+            ),
+          ),
+        ] else ...[
+          Text(
+            'Price on request',
+            style: context.text.h2.copyWith(color: c.primary),
+          ),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            'Ask for a quote and our team will get back to you.',
+            style: context.text.captionMuted,
+          ),
+        ],
         if (tagline.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.xs),
+          const SizedBox(height: AppSpacing.smd),
           Text(
             tagline,
             maxLines: 2,
@@ -543,38 +617,6 @@ class _TitleBlock extends StatelessWidget {
               ),
             ),
           ),
-        const SizedBox(height: AppSpacing.smd),
-        if (variant.hasPrice) ...[
-          Row(
-            children: [
-              Expanded(
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: formatInr(variant.price),
-                        style: context.text.priceLarge,
-                      ),
-                      TextSpan(
-                        text: '  ${formatUnit(variant.unitLabel)} · incl. taxes',
-                        style: context.text.caption,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              StatusPill(label: label, tone: tone, dot: true),
-            ],
-          ),
-        ] else ...[
-          Text('Price on request', style: context.text.h2),
-          const SizedBox(height: AppSpacing.xxs),
-          Text(
-            'Ask for a quote and our team will get back to you.',
-            style: context.text.captionMuted,
-          ),
-        ],
         if (options.axes.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.md),
           VariantSelector(

@@ -144,7 +144,10 @@ class _AddToCartBarState extends ConsumerState<AddToCartBar> {
                   )
                 : AppButton(
                     key: const ValueKey('add'),
-                    label: 'Add to cart · $total',
+                    // what's being bought, in its unit: "Add 3 m · ₹1,200"
+                    label:
+                        'Add ${formatQuantity(widget.qty, variant.unitLabel)}'
+                        ' · $total',
                     loading: _busy,
                     onPressed: _addToCart,
                   );

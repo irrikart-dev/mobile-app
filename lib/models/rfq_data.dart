@@ -64,7 +64,6 @@ class RfqRepository {
     String? productId,
     required int quantity,
     String? requirements,
-    num? targetPrice,
   }) =>
       _call(
         () => _dio.post<dynamic>(
@@ -74,7 +73,6 @@ class RfqRepository {
             'quantity': quantity,
             if (requirements != null && requirements.trim().isNotEmpty)
               'requirements': requirements.trim(),
-            if (targetPrice != null) 'targetPrice': targetPrice,
           },
         ),
         (data) => QuoteRequest.fromJson(data as Map<String, dynamic>),

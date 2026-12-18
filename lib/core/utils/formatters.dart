@@ -30,3 +30,23 @@ String formatInr(num amount) {
 
 /// e.g. `PackUnit.piece` string `"piece"` -> `"/ piece"`.
 String formatUnit(String unit) => '/ $unit';
+
+/// A quantity in the unit it's sold by: `3 m`, `5 kg`, `2 L`,
+/// `4 pieces`, `2 packs of 4`. [unit] is a variant's unit label (`piece`,
+/// `pack`, `meter`, `kg`, `litre`, or `pack of N`).
+String formatQuantity(num qty, String? unit) {
+  final u = (unit ?? 'piece').trim().toLowerCase();
+  final n = qty == qty.roundToDouble() ? qty.toInt().toString() : '$qty';
+  final one = qty == 1;
+  if (u.startsWith('pack of ')) {
+    return '$n ${one ? 'pack' : 'packs'} ${u.substring(5)}';
+  }
+  return switch (u) {
+    'meter' || 'metre' || 'mtr' || 'm' => '$n m',
+    'kg' => '$n kg',
+    'litre' || 'liter' || 'l' => '$n L',
+    'piece' || 'pc' || 'pcs' => '$n ${one ? 'piece' : 'pieces'}',
+    'pack' => '$n ${one ? 'pack' : 'packs'}',
+    _ => '$n $u',
+  };
+}

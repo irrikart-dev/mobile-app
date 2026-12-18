@@ -78,6 +78,7 @@ flutter:
     - assets/logo/
     - assets/mock/
     - assets/mock/products/
+    - assets/legal/
 
   fonts:
     - family: Plus Jakarta Sans

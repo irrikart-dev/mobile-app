@@ -22,6 +22,8 @@ Route<dynamic> generateRoute(RouteSettings settings) {
       return page((_) => const AuthScreen());
     case entryPointScreenRoute:
       return page((_) => const EntryPoint());
+    case termsAcceptanceScreenRoute:
+      return page((_) => const TermsAcceptanceScreen());
     case productDetailsScreenRoute:
       // A slug, or the slug and variant of a cart/order line.
       return page(

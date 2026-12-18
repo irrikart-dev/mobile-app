@@ -4,6 +4,7 @@ const String onbordingScreenRoute = 'onbording';
 const String logInScreenRoute = 'login';
 const String signUpScreenRoute = 'signup';
 const String entryPointScreenRoute = 'entry_point';
+const String termsAcceptanceScreenRoute = 'terms_acceptance';
 
 const String productDetailsScreenRoute = 'product_details';
 const String productListScreenRoute = 'product_list';

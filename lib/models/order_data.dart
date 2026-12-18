@@ -166,9 +166,7 @@ mixin OrderRules {
   /// `POST /orders/{id}/pay` is allowed: an unpaid ONLINE order whose
   /// window hasn't closed yet.
   bool canPay([DateTime? now]) =>
-      awaitingPayment &&
-      !isCod &&
-      paymentTimeLeft(now) > Duration.zero;
+      awaitingPayment && !isCod && paymentTimeLeft(now) > Duration.zero;
 
   /// `POST /orders/{id}/cancel` is allowed: `PLACED` / `PAYMENT_FAILED`, or
   /// `CONFIRMED` within 24 hours of placing it. Never once `PACKED`.
@@ -282,6 +280,7 @@ class OrderSummary with OrderRules {
 
   final String id;
   final String orderNumber;
+
   @override
   final OrderStatus status;
   final String rawStatus;
@@ -411,6 +410,7 @@ class Order with OrderRules {
     required this.createdAt,
     required this.items,
     required this.address,
+    this.invoiceNumber,
     this.paymentMethod,
     this.paymentStatus,
     this.accepted = false,
@@ -430,6 +430,8 @@ class Order with OrderRules {
 
   final String id;
   final String orderNumber;
+  /// GST invoice number (`IRK/26-27/0001`), once the order is confirmed.
+  final String? invoiceNumber;
   @override
   final OrderStatus status;
   final String rawStatus;
@@ -500,6 +502,7 @@ class Order with OrderRules {
     return Order(
       id: json['id'] as String,
       orderNumber: json['orderNumber'] as String,
+      invoiceNumber: json['invoiceNumber'] as String?,
       status: parseOrderStatus(raw),
       rawStatus: raw,
       amount: (json['amount'] as num?) ?? 0,
@@ -584,6 +587,10 @@ class CheckoutQuote {
     required this.total,
     required this.tax,
     this.couponCode,
+    this.couponDescription,
+    this.couponAutoApplied = false,
+    this.freeUnits = const {},
+    this.offerHints = const [],
   });
 
   final num subtotal;
@@ -592,6 +599,17 @@ class CheckoutQuote {
   final num discount;
   final num total;
   final String? couponCode;
+  final String? couponDescription;
+
+  /// The server picked the offer itself (no code typed) — e.g. an
+  /// automatic buy-1-get-1. Checkout charges it too.
+  final bool couponAutoApplied;
+
+  /// Units a buy-X-get-Y offer makes free, by variant id.
+  final Map<String, int> freeUnits;
+
+  /// "Add 1 more eligible item to get 1 free" nudges.
+  final List<String> offerHints;
   final TaxBreakup tax;
 
   factory CheckoutQuote.fromJson(Map<String, dynamic> json) => CheckoutQuote(
@@ -599,6 +617,17 @@ class CheckoutQuote {
         discount: (json['discount'] as num?) ?? 0,
         total: (json['total'] as num?) ?? 0,
         couponCode: json['couponCode'] as String?,
+        couponDescription: json['couponDescription'] as String?,
+        couponAutoApplied: json['couponAutoApplied'] as bool? ?? false,
+        freeUnits: {
+          for (final f in (json['freeItems'] as List?) ?? const [])
+            if (f is Map && f['variantId'] is String)
+              f['variantId'] as String: (f['quantity'] as num?)?.toInt() ?? 0,
+        },
+        offerHints: [
+          for (final h in (json['offerHints'] as List?) ?? const [])
+            if (h is Map && h['message'] is String) h['message'] as String,
+        ],
         tax: TaxBreakup.fromJson(json['tax']),
       );
 }

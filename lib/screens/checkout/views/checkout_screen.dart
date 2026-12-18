@@ -304,6 +304,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               const SectionDivider(thin: true),
               _ItemsSection(
                 cart: cart,
+                freeUnits: quote?.freeUnits ?? const {},
                 expanded: _itemsExpanded,
                 onToggle: () =>
                     setState(() => _itemsExpanded = !_itemsExpanded),
@@ -342,6 +343,16 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         value: 'Free',
                         valueColor: c.success,
                       ),
+                      if (_appliedCoupon == null &&
+                          quote != null &&
+                          quote.couponAutoApplied &&
+                          quote.discount > 0)
+                        SummaryRow(
+                          label: 'Offer applied · '
+                              '${quote.couponDescription ?? quote.couponCode ?? ''}',
+                          value: '-${formatInr(quote.discount)}',
+                          valueColor: c.success,
+                        ),
                       if (_appliedCoupon != null)
                         SummaryRow(
                           label: 'Coupon $_appliedCoupon',
@@ -378,6 +389,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                 style: context.text.captionMuted,
                               ),
                             ],
+                          ),
+                        ),
+                      for (final hint in quote?.offerHints ?? const <String>[])
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.sm),
+                          child: InlineBanner(
+                            message: hint,
+                            tone: Tone.info,
                           ),
                         ),
                       const SizedBox(height: AppSpacing.xs),
@@ -643,9 +662,13 @@ class _ItemsSection extends StatelessWidget {
     required this.cart,
     required this.expanded,
     required this.onToggle,
+    this.freeUnits = const {},
   });
 
   final Cart cart;
+
+  /// Units a buy-X-get-Y offer gives free, by variant id.
+  final Map<String, int> freeUnits;
   final bool expanded;
   final VoidCallback onToggle;
 
@@ -700,9 +723,17 @@ class _ItemsSection extends StatelessWidget {
                           ],
                           const SizedBox(height: AppSpacing.xxs),
                           Text(
-                            'Qty ${line.quantity} · ${formatInr(line.price)} ${formatUnit(line.unit)}',
+                            '${formatQuantity(line.quantity, line.unit)} · ${formatInr(line.price)} ${formatUnit(line.unit)}',
                             style: context.text.captionMuted,
                           ),
+                          if ((freeUnits[line.variantId] ?? 0) > 0) ...[
+                            const SizedBox(height: AppSpacing.xxs),
+                            StatusPill(
+                              label:
+                                  '${formatQuantity(freeUnits[line.variantId]!, line.unit)} free',
+                              tone: Tone.success,
+                            ),
+                          ],
                         ],
                       ),
                     ),

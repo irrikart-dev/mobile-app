@@ -136,6 +136,7 @@ class CatalogProduct {
     this.images = const [],
     this.videoUrl,
     this.manualUrl,
+    this.gstRate,
     this.variants = const [],
     required this.tagline,
     required this.description,
@@ -204,6 +205,9 @@ class CatalogProduct {
 
   /// Spec sheet / manual PDF (absolute URL), if the admin uploaded one.
   final String? manualUrl;
+
+  /// GST % already included in the price (5, 18…), if the admin set it.
+  final num? gstRate;
 
   /// Every purchasable size/pack option. Always has at least one entry once
   /// loaded from the live API — [variantId]/[price]/[stockQty] mirror
@@ -288,6 +292,7 @@ class CatalogProduct {
       images: ((json['images'] as List?) ?? const []).cast<String>(),
       videoUrl: json['videoUrl'] as String?,
       manualUrl: json['manualUrl'] as String?,
+      gstRate: json['gstRate'] as num?,
       variants: ((json['variants'] as List?) ?? const [])
           .map((e) => CatalogVariant.fromJson(e as Map<String, dynamic>))
           .toList(),

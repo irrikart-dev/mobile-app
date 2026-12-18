@@ -28,22 +28,20 @@ class LocalStore {
   static const _wishlist = 'wishlist_slugs';
   static const _recentSearches = 'recent_searches';
   static const _recentlyViewed = 'recently_viewed_slugs';
-  static const _termsAcceptedAt = 'terms_accepted_at';
+  static const _termsVersionPrefix = 'terms_version_';
 
-  /// When the Terms & Conditions / Privacy Policy box was ticked on the
-  /// sign-in screen on this device (null = not accepted). Device-level, so a
-  /// returning user sees it pre-ticked even after logging out.
-  DateTime? get termsAcceptedAt {
-    final raw = _prefs.getString(_termsAcceptedAt);
-    return raw == null ? null : DateTime.tryParse(raw);
-  }
+  /// The Terms & Privacy version account [uid] accepted on this device (null
+  /// = not yet). Per account, so a different person signing in on the same
+  /// phone is still asked. The server keeps the authoritative copy.
+  String? termsVersionFor(String uid) =>
+      _prefs.getString('$_termsVersionPrefix$uid');
 
-  Future<void> setTermsAcceptedAt(DateTime? at) => at == null
-      ? _prefs.remove(_termsAcceptedAt)
-      : _prefs.setString(_termsAcceptedAt, at.toUtc().toIso8601String());
+  Future<void> setTermsVersionFor(String uid, String version) =>
+      _prefs.setString('$_termsVersionPrefix$uid', version);
 
   bool get onboardingCompleted => _prefs.getBool(_onboardingDone) ?? false;
-  Future<void> markOnboardingCompleted() => _prefs.setBool(_onboardingDone, true);
+  Future<void> markOnboardingCompleted() =>
+      _prefs.setBool(_onboardingDone, true);
   Future<void> resetOnboarding() => _prefs.remove(_onboardingDone);
 
   ThemeMode get themeMode => switch (_prefs.getString(_themeMode)) {
@@ -51,12 +49,16 @@ class LocalStore {
         'dark' => ThemeMode.dark,
         _ => ThemeMode.system,
       };
-  Future<void> setThemeMode(ThemeMode mode) => _prefs.setString(_themeMode, mode.name);
+  Future<void> setThemeMode(ThemeMode mode) =>
+      _prefs.setString(_themeMode, mode.name);
 
-  Set<String> get wishlist => (_prefs.getStringList(_wishlist) ?? const []).toSet();
-  Future<void> setWishlist(Set<String> slugs) => _prefs.setStringList(_wishlist, slugs.toList());
+  Set<String> get wishlist =>
+      (_prefs.getStringList(_wishlist) ?? const []).toSet();
+  Future<void> setWishlist(Set<String> slugs) =>
+      _prefs.setStringList(_wishlist, slugs.toList());
 
-  List<String> get recentSearches => _prefs.getStringList(_recentSearches) ?? const [];
+  List<String> get recentSearches =>
+      _prefs.getStringList(_recentSearches) ?? const [];
   Future<void> setRecentSearches(List<String> terms) =>
       _prefs.setStringList(_recentSearches, terms);
 
@@ -68,7 +70,8 @@ class LocalStore {
     await _prefs.remove(_recentlyViewed);
   }
 
-  List<String> get recentlyViewed => _prefs.getStringList(_recentlyViewed) ?? const [];
+  List<String> get recentlyViewed =>
+      _prefs.getStringList(_recentlyViewed) ?? const [];
   Future<void> setRecentlyViewed(List<String> slugs) =>
       _prefs.setStringList(_recentlyViewed, slugs);
 

@@ -17,6 +17,20 @@ class ProfileApi {
 
   final Dio _dio;
 
+  /// The Terms & Privacy version this account accepted (`GET /auth/me`),
+  /// or null if it never has. Throws [ApiException] on failure.
+  Future<String?> acceptedTermsVersion() => apiRequest(
+        () => _dio.get<dynamic>('/auth/me'),
+        (data) => (data as Map<String, dynamic>)['termsVersion'] as String?,
+      );
+
+  /// `POST /auth/terms {version}` — records acceptance against the account.
+  /// Throws [ApiException] on failure.
+  Future<void> acceptTerms(String version) => apiRequest(
+        () => _dio.post<dynamic>('/auth/terms', data: {'version': version}),
+        (_) {},
+      );
+
   /// `PATCH /auth/me {name}` — [name] is trimmed; must be 1–100 characters.
   /// Throws [ApiException] on failure.
   Future<void> updateName(String name) {

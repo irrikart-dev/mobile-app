@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- tint Android applies to the push notification icon -->
+    <color name="notification_accent">#1F5C3A</color>
 </resources>

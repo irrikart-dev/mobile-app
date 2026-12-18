@@ -12,7 +12,6 @@ import '../../../core/auth/profile_api.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/local_store.dart';
 import '../../../core/theme/tokens/color_tokens.dart';
-import '../../../route/route_constants.dart';
 import 'components/auth_hero.dart';
 import 'components/auth_method_button.dart';
 import 'components/auth_unavailable_notice.dart';
@@ -20,7 +19,7 @@ import 'components/email_auth_sheet.dart';
 import 'components/google_sign_in_button.dart';
 import 'components/otp_code_field.dart';
 import 'components/phone_number_field.dart';
-import 'components/terms_consent.dart';
+import '../../../core/legal/terms.dart';
 
 /// The app's single entry point into an account: mobile number + OTP as the
 /// main path, with Google and email + password as alternatives.
@@ -49,16 +48,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
   final _phone = TextEditingController();
   final _phoneFocus = FocusNode();
   final _otp = TextEditingController();
-  final _termsKey = GlobalKey();
   final _continueKey = GlobalKey();
 
   /// Validate the number live only after the first "Continue" — no red
   /// error while someone is still typing their first digits.
   bool _phoneSubmitted = false;
-
-  late bool _termsAccepted =
-      ref.read(localStoreProvider).termsAcceptedAt != null;
-  int _termsAttention = 0;
 
   _Step _step = _Step.methods;
   _Pending _pending = _Pending.none;
@@ -114,39 +108,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
   }
 
   // ---------------------------------------------------------------------
-  // Terms gate
-  // ---------------------------------------------------------------------
-
-  void _setTermsAccepted(bool accepted) {
-    setState(() => _termsAccepted = accepted);
-    unawaited(
-      ref
-          .read(localStoreProvider)
-          .setTermsAcceptedAt(accepted ? DateTime.now() : null),
-    );
-  }
-
-  /// True if the user may proceed; otherwise draws attention to the
-  /// checkbox (shake + hint, scrolled into view) and returns false.
-  bool _requireTerms() {
-    if (_termsAccepted) return true;
-    setState(() => _termsAttention++);
-    unawaited(HapticFeedback.mediumImpact());
-    final box = _termsKey.currentContext;
-    if (box != null) {
-      unawaited(
-        Scrollable.ensureVisible(
-          box,
-          duration: AppDurations.normal,
-          curve: AppCurves.standard,
-          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-        ),
-      );
-    }
-    return false;
-  }
-
-  // ---------------------------------------------------------------------
   // After any successful sign-in
   // ---------------------------------------------------------------------
 
@@ -162,9 +123,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
     final store = ref.read(localStoreProvider);
     // Signed-in users never see onboarding again, even after a later log-out.
     unawaited(store.markOnboardingCompleted());
-    if (store.termsAcceptedAt == null) {
-      unawaited(store.setTermsAcceptedAt(DateTime.now()));
-    }
 
     unawaited(
       _syncAccount(
@@ -174,10 +132,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
       ),
     );
 
+    // Then the mandatory Terms & Privacy screen, unless this account has
+    // already accepted the current version.
     unawaited(
       Navigator.pushNamedAndRemoveUntil(
         context,
-        entryPointScreenRoute,
+        routeAfterSignIn(store, ref.read(authServiceProvider).currentUser?.uid),
         (route) => false,
       ),
     );
@@ -210,7 +170,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
 
   Future<void> _sendCode({bool resend = false}) async {
     if (_pending != _Pending.none || _signedIn) return;
-    if (!_requireTerms()) return;
     if (!resend) {
       if (!_phoneSubmitted) setState(() => _phoneSubmitted = true);
       final valid = _phoneFormKey.currentState?.validate() ?? false;
@@ -333,7 +292,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
 
   Future<void> _continueWithGoogle() async {
     if (_pending != _Pending.none || _signedIn) return;
-    if (!_requireTerms()) return;
     setState(() {
       _pending = _Pending.google;
       _error = null;
@@ -352,7 +310,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
 
   Future<void> _continueWithEmail() async {
     if (_pending != _Pending.none || _signedIn) return;
-    if (!_requireTerms()) return;
     setState(() => _error = null);
     final result = await showEmailAuthSheet(context);
     if (result != null) await _onSignedIn(newName: result.newName);
@@ -441,15 +398,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
 
   Widget _methodsStep(BuildContext context, bool authAvailable) {
     final c = context.colors;
-    final locked = authAvailable && !_termsAccepted;
 
-    /// [action] while usable; null (disabled) while terms are unticked,
-    /// auth is down, or a different method is mid-request.
-    VoidCallback? gated(_Pending self, VoidCallback action) => authAvailable &&
-            _termsAccepted &&
-            (_pending == _Pending.none || _pending == self)
-        ? action
-        : null;
+    /// [action] while usable; null (disabled) while auth is down or a
+    /// different method is mid-request. The Terms are accepted right after
+    /// sign-in, on their own screen.
+    VoidCallback? gated(_Pending self, VoidCallback action) =>
+        authAvailable && (_pending == _Pending.none || _pending == self)
+            ? action
+            : null;
 
     return Column(
       key: const ValueKey(_Step.methods),
@@ -483,49 +439,37 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
           ),
         ),
         const SizedBox(height: AppSpacing.smd),
-        _Gate(
-          locked: locked,
-          onLockedTap: _requireTerms,
-          child: AppButton(
-            key: _continueKey,
-            label: 'Continue',
-            trailingIcon: Icons.arrow_forward_rounded,
-            loading: _pending == _Pending.phone,
-            onPressed: gated(_Pending.phone, _sendCode),
-          ),
+        AppButton(
+          key: _continueKey,
+          label: 'Continue',
+          trailingIcon: Icons.arrow_forward_rounded,
+          loading: _pending == _Pending.phone,
+          onPressed: gated(_Pending.phone, _sendCode),
         ),
         _errorBanner(),
         const SizedBox(height: AppSpacing.md),
         const _OrDivider(),
         const SizedBox(height: AppSpacing.md),
-        _Gate(
-          locked: locked,
-          onLockedTap: _requireTerms,
-          child: GoogleSignInButton(
-            busy: _pending == _Pending.google,
-            onPressed: gated(_Pending.google, _continueWithGoogle),
-          ),
+        GoogleSignInButton(
+          busy: _pending == _Pending.google,
+          onPressed: gated(_Pending.google, _continueWithGoogle),
         ),
         const SizedBox(height: AppSpacing.smd),
-        _Gate(
-          locked: locked,
-          onLockedTap: _requireTerms,
-          child: AuthMethodButton(
-            leading: Icon(
-              Icons.mail_outline_rounded,
-              size: 20,
-              color: c.textPrimary,
-            ),
-            label: 'Continue with email',
-            onPressed: gated(_Pending.none, _continueWithEmail),
+        AuthMethodButton(
+          leading: Icon(
+            Icons.mail_outline_rounded,
+            size: 20,
+            color: c.textPrimary,
           ),
+          label: 'Continue with email',
+          onPressed: gated(_Pending.none, _continueWithEmail),
         ),
         const SizedBox(height: AppSpacing.md),
-        TermsConsent(
-          key: _termsKey,
-          accepted: _termsAccepted,
-          attention: _termsAttention,
-          onChanged: _setTermsAccepted,
+        Text(
+          'You’ll review and accept our Terms & Conditions and Privacy '
+          'Policy after signing in.',
+          textAlign: TextAlign.center,
+          style: context.text.captionMuted,
         ),
       ],
     );
@@ -615,29 +559,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Lets a disabled method still react to taps — by pointing at the Terms
-/// checkbox — while [locked]. Unlocked it's transparent to gestures.
-class _Gate extends StatelessWidget {
-  const _Gate({
-    required this.locked,
-    required this.onLockedTap,
-    required this.child,
-  });
-
-  final bool locked;
-  final VoidCallback onLockedTap;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onTap: locked ? onLockedTap : null,
-      child: child,
     );
   }
 }

@@ -58,19 +58,11 @@ Future<(_FakeAuth, SharedPreferences)> _pump(
 }
 
 void main() {
-  testWidgets('methods are locked until the terms are accepted', (t) async {
-    final (auth, sp) = await _pump(t);
-    expect(find.text('Please accept to continue'), findsNothing);
-
-    await t.tap(find.text('Continue with Google'));
-    await t.pump(const Duration(seconds: 1));
-    expect(auth.googleRequests, 0);
-    expect(find.text('Please accept to continue'), findsOneWidget);
-
-    await t.tap(find.byType(Checkbox));
-    await t.pump();
-    expect(find.text('Please accept to continue'), findsNothing);
-    expect(LocalStore(sp).termsAcceptedAt, isNotNull);
+  testWidgets('sign-in methods work straight away; terms come after sign-in',
+      (t) async {
+    final (auth, _) = await _pump(t);
+    expect(find.byType(Checkbox), findsNothing);
+    expect(find.textContaining('after signing in'), findsOneWidget);
 
     await t.tap(find.text('Continue with Google'));
     await t.pump();
@@ -79,21 +71,9 @@ void main() {
     expect(find.text('nope'), findsOneWidget);
   });
 
-  testWidgets('returning users see the terms pre-ticked', (t) async {
-    await _pump(
-      t,
-      prefs: {'terms_accepted_at': DateTime(2026).toIso8601String()},
-    );
-    final box = t.widget<Checkbox>(find.byType(Checkbox));
-    expect(box.value, isTrue);
-  });
-
   testWidgets('phone path validates, sends the OTP and shows the code step',
       (t) async {
-    final (auth, _) = await _pump(
-      t,
-      prefs: {'terms_accepted_at': DateTime(2026).toIso8601String()},
-    );
+    final (auth, _) = await _pump(t);
 
     await t.enterText(find.byType(TextFormField).first, '12345');
     await t.tap(find.text('Continue'));

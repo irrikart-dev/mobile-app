@@ -233,7 +233,10 @@ class _StatusHeader extends StatelessWidget {
           Text(_headline, style: context.text.h1),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'Placed ${formatOrderDateTime(order.createdAt)}',
+            [
+              'Placed ${formatOrderDateTime(order.createdAt)}',
+              if (order.invoiceNumber != null) 'Invoice ${order.invoiceNumber}',
+            ].join(' · '),
             style: context.text.captionMuted,
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -297,8 +300,7 @@ class _PaymentDueState extends ConsumerState<_PaymentDue> {
     }
   }
 
-  Future<void> _cancel() =>
-      cancelOrderFlow(context, ref, orderId: _order.id);
+  Future<void> _cancel() => cancelOrderFlow(context, ref, orderId: _order.id);
 
   @override
   Widget build(BuildContext context) {
@@ -508,8 +510,7 @@ class _TimelineStep extends StatelessWidget {
           c.tint,
           child: disc(c.accent, size: 10),
         ),
-      _StepState.upcoming =>
-        disc(c.tint, child: disc(c.borderStrong, size: 8)),
+      _StepState.upcoming => disc(c.tint, child: disc(c.borderStrong, size: 8)),
       _StepState.failed => disc(
           c.error,
           child: Icon(
@@ -670,7 +671,10 @@ class _OrderItemRow extends StatelessWidget {
                   ],
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
-                    'Qty ${item.quantity} · ${formatInr(item.unitPrice)} each',
+                    item.unit == null
+                        ? 'Qty ${item.quantity} · ${formatInr(item.unitPrice)} each'
+                        : '${formatQuantity(item.quantity, item.unit)} · '
+                            '${formatInr(item.unitPrice)} ${formatUnit(item.unit!)}',
                     style: context.text.captionMuted,
                   ),
                   if (canReview) ...[
@@ -797,7 +801,8 @@ class _PaymentSection extends StatelessWidget {
                   value: '-${formatInr(order.discount)}',
                   valueColor: c.success,
                 ),
-              SummaryRow(label: 'Delivery', value: 'Free', valueColor: c.success),
+              SummaryRow(
+                  label: 'Delivery', value: 'Free', valueColor: c.success),
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                 child: Divider(height: 1, color: c.border),
@@ -961,7 +966,9 @@ class _ManageSectionState extends ConsumerState<_ManageSection> {
             SettingsTile(
               icon: Icons.receipt_long_rounded,
               title: 'Download invoice',
-              subtitle: 'PDF — view, save or share',
+              subtitle: order.invoiceNumber == null
+                  ? 'PDF — view, save or share'
+                  : '${order.invoiceNumber} · PDF',
               trailing: _spinner(_Busy.invoice),
               showChevron: _busy != _Busy.invoice,
               onTap: () => _run(
@@ -971,6 +978,7 @@ class _ManageSectionState extends ConsumerState<_ManageSection> {
                   ref,
                   orderId: order.id,
                   orderNumber: order.orderNumber,
+                  invoiceNumber: order.invoiceNumber,
                 ),
               ),
             ),
@@ -1083,7 +1091,8 @@ String _completedMessage(ReturnRequest r) {
   return switch (r.refundStatus) {
     'manual' when amount > 0 =>
       'Return complete — we’ll pay ${formatInr(amount)} back to you directly.',
-    'pending' || 'processed' when amount > 0 =>
+    'pending' ||
+    'processed' when amount > 0 =>
       'Return complete — ${formatInr(amount)} is on its way back to your '
           'original payment method.',
     'failed' => 'Return complete — our team will process your refund.',

@@ -86,7 +86,6 @@ class _ProductGalleryState extends State<ProductGallery> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final dark = context.isDark;
     final images = widget.images;
     final multi = _slides > 1;
     final top = MediaQuery.paddingOf(context).top;
@@ -104,45 +103,23 @@ class _ProductGalleryState extends State<ProductGallery> {
       ),
     );
 
+    // Full-bleed: the photo fills the whole gallery, edge to edge and up under
+    // the status bar, with the back / wishlist / cart buttons floating over it
+    // (client feedback: no empty or black space around the product).
     Widget photo(String src) {
-      Widget image = CatalogImage(
-        source: src,
-        isRemote: _isRemote(src),
-        fit: BoxFit.contain,
-      );
-      image = dark
-          // Knock the white plate back a touch so it doesn't glare.
-          ? ClipRRect(
-              borderRadius: AppRadius.lgAll,
-              child: ColorFiltered(
-                colorFilter:
-                    ColorFilter.mode(c.textPrimary, BlendMode.multiply),
-                child: image,
-              ),
-            )
-          : ColorFiltered(
-              colorFilter: ColorFilter.mode(c.tint, BlendMode.multiply),
-              child: image,
-            );
       return Semantics(
         button: true,
         label: 'Product photo, tap to view full screen',
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: _openViewer,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.xl,
-              top + AppSpacing.xxxl,
-              AppSpacing.xl,
-              widget.overlap + dotsBand,
-            ),
-            child: Center(
-              child: AnimatedOpacity(
-                opacity: widget.dimmed ? 0.5 : 1,
-                duration: AppDurations.normal,
-                child: image,
-              ),
+          child: AnimatedOpacity(
+            opacity: widget.dimmed ? 0.5 : 1,
+            duration: AppDurations.normal,
+            child: CatalogImage(
+              source: src,
+              isRemote: _isRemote(src),
+              fit: BoxFit.cover,
             ),
           ),
         ),
@@ -163,10 +140,11 @@ class _ProductGalleryState extends State<ProductGallery> {
       );
     }
 
+    final onVideo = _hasVideo && _page >= images.length;
     return SizedBox(
       height: widget.height,
       child: ColoredBox(
-        color: c.tint,
+        color: images.isEmpty || onVideo ? c.tint : Colors.white,
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -177,17 +155,53 @@ class _ProductGalleryState extends State<ProductGallery> {
               onPageChanged: (i) => setState(() => _page = i),
               itemBuilder: (context, i) => slide(i),
             ),
+            // soft scrim under the status bar and floating buttons, so they
+            // read on a light photo
+            if (images.isNotEmpty)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: top + 72,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.28),
+                          Colors.black.withValues(alpha: 0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             if (multi)
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: widget.overlap + AppSpacing.mdPlus,
+                bottom: widget.overlap + AppSpacing.smd,
                 child: Center(
-                  child: GalleryDots(
-                    count: _slides,
-                    index: _page,
-                    videoLast: _hasVideo,
-                    inactiveColor: c.primary.withValues(alpha: 0.18),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.32),
+                      borderRadius: AppRadius.pillAll,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                        vertical: AppSpacing.xs,
+                      ),
+                      child: GalleryDots(
+                        count: _slides,
+                        index: _page,
+                        videoLast: _hasVideo,
+                        activeColor: Colors.white,
+                        inactiveColor: Colors.white.withValues(alpha: 0.45),
+                      ),
+                    ),
                   ),
                 ),
               ),

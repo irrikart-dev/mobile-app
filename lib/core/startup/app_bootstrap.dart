@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../route/route_constants.dart';
 import '../firebase/firebase_bootstrap.dart';
+import '../legal/terms.dart';
 import '../storage/local_store.dart';
 
 /// Everything the app needs decided before its first frame. Runs while the
@@ -14,6 +15,7 @@ class StartupState {
     required this.prefs,
     required this.signedIn,
     required this.onboardingCompleted,
+    this.uid,
   });
 
   final FirebaseStatus firebaseStatus;
@@ -21,8 +23,13 @@ class StartupState {
   final bool signedIn;
   final bool onboardingCompleted;
 
+  /// The restored Firebase user, when [signedIn].
+  final String? uid;
+
   String get initialRoute {
-    if (signedIn) return entryPointScreenRoute;
+    // a signed-in account that hasn't accepted the current terms (e.g. an
+    // existing user after this update) sees them once before home
+    if (signedIn) return routeAfterSignIn(LocalStore(prefs), uid);
     if (onboardingCompleted) return logInScreenRoute;
     return onbordingScreenRoute;
   }
@@ -36,13 +43,15 @@ Future<StartupState> bootstrapApp() async {
   final firebaseStatus = results[0] as FirebaseStatus;
   final prefs = results[1] as SharedPreferences;
 
-  final signedIn =
-      firebaseStatus == FirebaseStatus.ready && await _restoredUser() != null;
+  final user =
+      firebaseStatus == FirebaseStatus.ready ? await _restoredUser() : null;
+  final signedIn = user != null;
 
   return StartupState(
     firebaseStatus: firebaseStatus,
     prefs: prefs,
     signedIn: signedIn,
+    uid: user?.uid,
     // A signed-in user has, by definition, been through onboarding — this
     // also covers sessions from builds before the flag existed.
     onboardingCompleted: signedIn || LocalStore(prefs).onboardingCompleted,
@@ -56,7 +65,10 @@ Future<User?> _restoredUser() async {
   final auth = FirebaseAuth.instance;
   if (auth.currentUser != null) return auth.currentUser;
   try {
-    return await auth.authStateChanges().first.timeout(const Duration(seconds: 3));
+    return await auth
+        .authStateChanges()
+        .first
+        .timeout(const Duration(seconds: 3));
   } catch (_) {
     return auth.currentUser;
   }

@@ -321,7 +321,8 @@ class _SkippedSheet extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.smd),
             child: Row(
               children: [
-                ProductTile(image: byVariant[skipped[i].variantId]?.image, size: 48),
+                ProductTile(
+                    image: byVariant[skipped[i].variantId]?.image, size: 48),
                 const SizedBox(width: AppSpacing.smd),
                 Expanded(
                   child: Column(
@@ -369,6 +370,7 @@ Future<void> downloadInvoiceFlow(
   WidgetRef ref, {
   required String orderId,
   required String orderNumber,
+  String? invoiceNumber,
 }) async {
   final box = context.findRenderObject() as RenderBox?;
   final origin = box == null || !box.hasSize
@@ -378,12 +380,19 @@ Future<void> downloadInvoiceFlow(
     final bytes =
         await ref.read(ordersRepositoryProvider).downloadInvoice(orderId);
     final dir = await getTemporaryDirectory();
-    final safe = orderNumber.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '');
+    // invoice-IRK-26-27-0001.pdf, or the order number before one exists
+    final safe = (invoiceNumber ?? orderNumber)
+        .replaceAll('/', '-')
+        .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '');
     final file = File('${dir.path}/invoice-$safe.pdf');
     await file.writeAsBytes(bytes, flush: true);
     await Share.shareXFiles(
-      [XFile(file.path, mimeType: 'application/pdf', name: 'invoice-$safe.pdf')],
-      subject: 'IrriKart invoice ${orderDisplayNumber(orderNumber)}',
+      [
+        XFile(file.path, mimeType: 'application/pdf', name: 'invoice-$safe.pdf')
+      ],
+      subject: invoiceNumber == null
+          ? 'IrriKart invoice ${orderDisplayNumber(orderNumber)}'
+          : 'IrriKart invoice $invoiceNumber',
       sharePositionOrigin: origin,
     );
   } on AuthRequiredException {

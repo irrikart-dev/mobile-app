@@ -24,8 +24,8 @@ class ManualCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return PdpIconRow(
       icon: Icons.picture_as_pdf_outlined,
-      title: 'Download the manual',
-      subtitle: 'Specifications and instructions (PDF)',
+      title: 'Download manual',
+      subtitle: 'Full specifications and instructions · PDF',
       trailingIcon: Icons.download_rounded,
       onTap: () => _open(context),
     );

@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../components/ui/ui.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/network/api_envelope.dart';
-import '../../../core/utils/formatters.dart';
 import '../../../models/order_data.dart' show orderErrorMessage;
 import '../../../models/rfq_data.dart';
 import '../../../route/route_constants.dart';
@@ -63,7 +62,6 @@ class _QuoteRequestForm extends ConsumerStatefulWidget {
 class _QuoteRequestFormState extends ConsumerState<_QuoteRequestForm> {
   final _quantity = TextEditingController();
   final _requirements = TextEditingController();
-  final _targetPrice = TextEditingController();
   late String? _productId = widget.productId;
   bool _busy = false;
   String? _error;
@@ -72,21 +70,16 @@ class _QuoteRequestFormState extends ConsumerState<_QuoteRequestForm> {
   void dispose() {
     _quantity.dispose();
     _requirements.dispose();
-    _targetPrice.dispose();
     super.dispose();
   }
 
   int? get _qty => int.tryParse(_quantity.text.trim());
-  num? get _price => num.tryParse(_targetPrice.text.trim());
 
   /// Mirrors the server's rules so the button only lights up for a request
   /// it will accept.
   bool get _valid {
     final qty = _qty;
     if (qty == null || qty < 1 || qty > 100000) return false;
-    if (_targetPrice.text.trim().isNotEmpty && (_price ?? 0) <= 0) {
-      return false;
-    }
     return _productId != null || _requirements.text.trim().isNotEmpty;
   }
 
@@ -101,7 +94,6 @@ class _QuoteRequestFormState extends ConsumerState<_QuoteRequestForm> {
             productId: _productId,
             quantity: _qty!,
             requirements: _requirements.text,
-            targetPrice: _targetPrice.text.trim().isEmpty ? null : _price,
           );
       if (mounted) Navigator.pop(context, sent);
     } on ApiException catch (e) {
@@ -163,21 +155,6 @@ class _QuoteRequestFormState extends ConsumerState<_QuoteRequestForm> {
           optional: _productId != null,
           enabled: !_busy,
           textCapitalization: TextCapitalization.sentences,
-          onChanged: (_) => setState(() {}),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        AppTextField(
-          // ponytail: the API doesn't say per unit or total; we ask for per
-          // unit so staff read it one way.
-          label: 'Target price per unit (₹)',
-          hint: 'e.g. 4200',
-          controller: _targetPrice,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
-          ],
-          optional: true,
-          enabled: !_busy,
           onChanged: (_) => setState(() {}),
         ),
         if (_error != null) ...[
@@ -284,8 +261,6 @@ class _QuoteRow extends StatelessWidget {
           Text(
             [
               'Qty ${r.quantity}',
-              if (r.targetPrice != null)
-                'target ${formatInr(r.targetPrice!)}/unit',
               formatOrderDate(r.createdAt),
             ].join(' · '),
             style: context.text.captionMuted,
