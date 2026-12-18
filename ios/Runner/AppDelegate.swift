@@ -3,19 +3,45 @@ import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  private var launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    self.launchOptions = launchOptions
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    replayLaunchForMessaging(engineBridge.pluginRegistry)
     if let r = engineBridge.pluginRegistry.registrar(forPlugin: "IrriGlass") {
       r.register(GlassFactory(), withId: "irrikart/glass")
       r.register(TabBarFactory(messenger: r.messenger()), withId: "irrikart/tabbar")
     }
+  }
+
+  /// firebase_messaging does all its iOS setup when it hears
+  /// UIApplicationDidFinishLaunchingNotification: it becomes the notification
+  /// centre delegate (taps -> onMessageOpenedApp), hooks the app delegate,
+  /// registers for an APNs token and captures the launch notification
+  /// (getInitialMessage). Under the implicit engine plugins are created after
+  /// that notification has fired, so none of it ran: no APNs token, dead taps.
+  /// Replay it to that plugin alone; posting it globally would re-run every
+  /// other launch observer. Re-check after upgrading firebase_messaging.
+  private func replayLaunchForMessaging(_ registry: FlutterPluginRegistry) {
+    let sel = NSSelectorFromString("application_onDidFinishLaunchingNotification:")
+    guard let plugin = registry.valuePublished(byPlugin: "FLTFirebaseMessagingPlugin") as? NSObject,
+      plugin.responds(to: sel)
+    else {
+      NSLog("IrriKart: firebase_messaging launch hook not found; pushes on iOS will not work")
+      return
+    }
+    let note = Notification(
+      name: UIApplication.didFinishLaunchingNotification, object: UIApplication.shared,
+      userInfo: launchOptions.map { Dictionary(uniqueKeysWithValues: $0.map { ($0.key.rawValue, $0.value) }) })
+    plugin.perform(sel, with: note)
   }
 }
 

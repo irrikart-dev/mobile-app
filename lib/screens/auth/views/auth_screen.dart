@@ -37,7 +37,7 @@ class AuthScreen extends ConsumerStatefulWidget {
 enum _Step { methods, otp }
 
 /// Which request is in flight, so only its button spins.
-enum _Pending { none, phone, google, verify, resend }
+enum _Pending { none, phone, google, apple, verify, resend }
 
 class _AuthScreenState extends ConsumerState<AuthScreen>
     with WidgetsBindingObserver {
@@ -308,6 +308,29 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
     }
   }
 
+  Future<void> _continueWithApple() async {
+    if (_pending != _Pending.none || _signedIn) return;
+    setState(() {
+      _pending = _Pending.apple;
+      _error = null;
+    });
+    try {
+      final credential = await ref.read(authServiceProvider).signInWithApple();
+      if (credential != null) {
+        // null = sheet closed
+        // Apple shares the name only on first sign-in: copy it to the profile then.
+        final isNew = credential.additionalUserInfo?.isNewUser ?? false;
+        await _onSignedIn(newName: isNew ? credential.user?.displayName : null);
+      }
+    } on AuthException catch (e) {
+      _fail(e.userMessage);
+    } on AuthUnavailableException catch (e) {
+      _fail(e.userMessage);
+    } finally {
+      if (mounted && !_signedIn) setState(() => _pending = _Pending.none);
+    }
+  }
+
   Future<void> _continueWithEmail() async {
     if (_pending != _Pending.none || _signedIn) return;
     setState(() => _error = null);
@@ -454,6 +477,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
           busy: _pending == _Pending.google,
           onPressed: gated(_Pending.google, _continueWithGoogle),
         ),
+        if (ref.watch(authServiceProvider).appleAvailable) ...[
+          const SizedBox(height: AppSpacing.smd),
+          AuthMethodButton(
+            leading: Icon(Icons.apple, size: 22, color: c.textPrimary),
+            label: 'Continue with Apple',
+            busy: _pending == _Pending.apple,
+            onPressed: gated(_Pending.apple, _continueWithApple),
+          ),
+        ],
         const SizedBox(height: AppSpacing.smd),
         AuthMethodButton(
           leading: Icon(

@@ -32,9 +32,7 @@ class PushService {
   Future<void> start() async {
     try {
       _wireTaps();
-      await _fcm.requestPermission();
-      final token = await _fcm.getToken();
-      if (token != null) await _register(token);
+      // Listen first: if getToken fails below, a later token still registers.
       for (final s in _subs) {
         await s.cancel();
       }
@@ -42,6 +40,16 @@ class PushService {
         ..clear()
         ..add(_fcm.onTokenRefresh.listen(_register))
         ..add(FirebaseMessaging.onMessage.listen(_onForeground));
+      await _fcm.requestPermission();
+      // iOS: getToken throws apns-token-not-set until APNs hands over its
+      // token, which can lag the permission prompt by a few seconds.
+      if (Platform.isIOS) {
+        for (var i = 0; i < 10 && await _fcm.getAPNSToken() == null; i++) {
+          await Future<void>.delayed(const Duration(seconds: 1));
+        }
+      }
+      final token = await _fcm.getToken();
+      if (token != null) await _register(token);
     } catch (e) {
       debugPrint('IrriKart: push unavailable — $e');
     }

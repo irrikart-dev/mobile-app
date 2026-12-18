@@ -237,7 +237,7 @@ class _DetailsFormState extends ConsumerState<_DetailsForm> {
 
 typedef _SignInMethod = ({IconData icon, String title, String? subtitle});
 
-/// One row per provider linked to [user] — Google, phone and/or email.
+/// One row per provider linked to [user] — Google, Apple, phone and/or email.
 List<_SignInMethod> _signInMethods(User user, String? phoneLabel) {
   final ids = user.providerData.map((p) => p.providerId).toSet();
   final methods = <_SignInMethod>[
@@ -246,6 +246,12 @@ List<_SignInMethod> _signInMethods(User user, String? phoneLabel) {
         icon: Icons.g_mobiledata_rounded,
         title: 'Google',
         subtitle: user.email ?? 'Managed by Google',
+      ),
+    if (ids.contains('apple.com'))
+      (
+        icon: Icons.apple,
+        title: 'Apple',
+        subtitle: user.email ?? 'Managed by Apple',
       ),
     if (ids.contains('phone'))
       (

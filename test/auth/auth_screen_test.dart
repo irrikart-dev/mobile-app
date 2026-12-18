@@ -17,6 +17,9 @@ class _FakeAuth extends Fake implements AuthService {
   bool get isAvailable => true;
 
   @override
+  bool get appleAvailable => false;
+
+  @override
   Stream<PhoneAuthEvent> verifyPhoneNumber(
     String phoneNumber, {
     int? resendToken,

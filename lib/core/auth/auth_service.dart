@@ -169,6 +169,65 @@ class AuthService {
   }
 
   // ---------------------------------------------------------------------
+  // Apple (iOS only — native sheet via Firebase, no extra package)
+  // ---------------------------------------------------------------------
+
+  /// Apple sign-in is offered on iOS only; Android would need a web flow.
+  bool get appleAvailable => isAvailable && !kIsWeb && Platform.isIOS;
+
+  static AppleAuthProvider get _appleProvider => AppleAuthProvider()
+    ..addScope('email')
+    ..addScope('name');
+
+  /// Returns null if the user dismissed Apple's sheet.
+  ///
+  /// Apple sends the name only on the very first sign-in, so it's copied onto
+  /// the Firebase profile then; later sign-ins keep it.
+  Future<UserCredential?> signInWithApple() async {
+    try {
+      final cred = await _guard(() => _auth.signInWithProvider(_appleProvider));
+      final user = cred.user;
+      final given = cred.additionalUserInfo?.profile?['given_name'];
+      final family = cred.additionalUserInfo?.profile?['family_name'];
+      final name = [given, family].whereType<String>().join(' ').trim();
+      if (user != null && (user.displayName ?? '').isEmpty && name.isNotEmpty) {
+        await user.updateDisplayName(name).catchError((_) {});
+      }
+      return cred;
+    } on AuthException catch (e) {
+      if (_appleCancelled(e.code)) return null;
+      rethrow;
+    }
+  }
+
+  /// App Store rule: deleting an account must revoke its Apple token. Apple
+  /// needs a fresh authorization code for that, so this re-prompts once.
+  /// No-op for accounts without Apple linked. Returns false if dismissed.
+  Future<bool> revokeAppleIfLinked() async {
+    final user = _auth.currentUser;
+    if (user == null ||
+        !user.providerData.any((p) => p.providerId == 'apple.com')) {
+      return true;
+    }
+    try {
+      final cred = await _guard(
+        () => user.reauthenticateWithProvider(_appleProvider),
+      );
+      final code = cred.additionalUserInfo?.authorizationCode;
+      if (code != null) {
+        await _guard(() => _auth.revokeTokenWithAuthorizationCode(code));
+      }
+      return true;
+    } on AuthException catch (e) {
+      if (_appleCancelled(e.code)) return false;
+      rethrow;
+    }
+  }
+
+  // firebase_auth's iOS plugin maps ASAuthorizationErrorCanceled to this.
+  static bool _appleCancelled(String? code) => code == 'canceled';
+
+  // ---------------------------------------------------------------------
   // Phone number + OTP
   // ---------------------------------------------------------------------
 

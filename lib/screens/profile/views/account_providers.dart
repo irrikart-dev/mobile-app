@@ -63,6 +63,11 @@ String accountInitials(String name) {
 /// clears this device: Firebase/Google session and locally stored wishlist,
 /// searches and recently viewed. Throws on failure, leaving everything as-is.
 Future<void> deleteAccount(WidgetRef ref) async {
+  // Apple-linked accounts must revoke Apple's token first (App Store rule).
+  final revoked = await ref.read(authServiceProvider).revokeAppleIfLinked();
+  if (!revoked) {
+    throw const ApiException(400, 'Confirm with Apple to delete your account.');
+  }
   final dio = ref.read(dioProvider);
   await apiRequest(() => dio.delete<dynamic>('/auth/account'), (_) {});
 
