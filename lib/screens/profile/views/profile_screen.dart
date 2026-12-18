@@ -39,145 +39,159 @@ class ProfileScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: c.background,
       appBar: const AppTopBar(title: 'Account', large: true, showBack: false),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.gutter,
-          AppSpacing.sm,
-          AppSpacing.gutter,
-          AppSpacing.fabClearance + MediaQuery.paddingOf(context).bottom,
-        ),
-        children: [
-          if (signedIn) _ProfileHeader(user: user) else const _SignInPrompt(),
-          const SizedBox(height: AppSpacing.lg),
-          _QuickActions(signedIn: signedIn),
-          const SizedBox(height: AppSpacing.xl),
-          SettingsGroup(
-            title: 'Settings',
-            children: [
-              if (signedIn) ...[
+      body: RefreshIndicator(
+        color: c.primary,
+        onRefresh: () async {
+          ref.invalidate(accountUserProvider);
+          if (user != null) {
+            ref.invalidate(orderHistoryProvider);
+            await Future.wait([
+              ref.read(addressControllerProvider.notifier).refresh(),
+              ref.read(wishlistControllerProvider.notifier).refresh(),
+            ]);
+          }
+        },
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.gutter,
+            AppSpacing.sm,
+            AppSpacing.gutter,
+            AppSpacing.fabClearance + MediaQuery.paddingOf(context).bottom,
+          ),
+          children: [
+            if (signedIn) _ProfileHeader(user: user) else const _SignInPrompt(),
+            const SizedBox(height: AppSpacing.lg),
+            _QuickActions(signedIn: signedIn),
+            const SizedBox(height: AppSpacing.xl),
+            SettingsGroup(
+              title: 'Settings',
+              children: [
+                if (signedIn) ...[
+                  SettingsTile(
+                    icon: Icons.person_rounded,
+                    title: 'Your details',
+                    onTap: () =>
+                        Navigator.pushNamed(context, userInfoScreenRoute),
+                  ),
+                  SettingsTile(
+                    icon: Icons.location_on_rounded,
+                    title: 'Saved addresses',
+                    onTap: () =>
+                        Navigator.pushNamed(context, addressesScreenRoute),
+                  ),
+                  SettingsTile(
+                    icon: Icons.credit_card_rounded,
+                    title: 'Saved payment methods',
+                    onTap: () => Navigator.pushNamed(
+                      context,
+                      savedPaymentMethodsScreenRoute,
+                    ),
+                  ),
+                  SettingsTile(
+                    icon: Icons.notifications_rounded,
+                    title: 'Notifications',
+                    onTap: () =>
+                        Navigator.pushNamed(context, notificationsScreenRoute),
+                  ),
+                  SettingsTile(
+                    icon: Icons.request_quote_rounded,
+                    title: 'Bulk quote requests',
+                    onTap: () =>
+                        Navigator.pushNamed(context, quoteRequestsScreenRoute),
+                  ),
+                ],
                 SettingsTile(
-                  icon: Icons.person_rounded,
-                  title: 'Your details',
+                  icon: Icons.palette_rounded,
+                  title: 'Appearance',
+                  trailing: _TrailingValue(_themeLabel(themeMode)),
                   onTap: () =>
-                      Navigator.pushNamed(context, userInfoScreenRoute),
+                      Navigator.pushNamed(context, preferencesScreenRoute),
                 ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            SettingsGroup(
+              title: 'Help & legal',
+              children: [
                 SettingsTile(
-                  icon: Icons.location_on_rounded,
-                  title: 'Saved addresses',
-                  onTap: () =>
-                      Navigator.pushNamed(context, addressesScreenRoute),
-                ),
-                SettingsTile(
-                  icon: Icons.credit_card_rounded,
-                  title: 'Saved payment methods',
-                  onTap: () => Navigator.pushNamed(
+                  icon: Icons.chat_bubble_rounded,
+                  title: 'Chat on WhatsApp',
+                  onTap: () => openWhatsAppSupport(
                     context,
-                    savedPaymentMethodsScreenRoute,
+                    message: 'Hi IrriKart team, I need some help.',
                   ),
                 ),
                 SettingsTile(
-                  icon: Icons.notifications_rounded,
-                  title: 'Notifications',
+                  icon: Icons.assignment_return_rounded,
+                  title: 'Returns & refunds',
                   onTap: () =>
-                      Navigator.pushNamed(context, notificationsScreenRoute),
+                      Navigator.pushNamed(context, productReturnsScreenRoute),
                 ),
                 SettingsTile(
-                  icon: Icons.request_quote_rounded,
-                  title: 'Bulk quote requests',
-                  onTap: () =>
-                      Navigator.pushNamed(context, quoteRequestsScreenRoute),
+                  icon: Icons.description_rounded,
+                  title: 'Terms of Service',
+                  trailing: _externalIcon(context),
+                  showChevron: false,
+                  onTap: () => _openUrl(context, SupportConfig.termsUrl),
                 ),
-              ],
-              SettingsTile(
-                icon: Icons.palette_rounded,
-                title: 'Appearance',
-                trailing: _TrailingValue(_themeLabel(themeMode)),
-                onTap: () =>
-                    Navigator.pushNamed(context, preferencesScreenRoute),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          SettingsGroup(
-            title: 'Help & legal',
-            children: [
-              SettingsTile(
-                icon: Icons.chat_bubble_rounded,
-                title: 'Chat on WhatsApp',
-                onTap: () => openWhatsAppSupport(
-                  context,
-                  message: 'Hi IrriKart team, I need some help.',
-                ),
-              ),
-              SettingsTile(
-                icon: Icons.assignment_return_rounded,
-                title: 'Returns & refunds',
-                onTap: () =>
-                    Navigator.pushNamed(context, productReturnsScreenRoute),
-              ),
-              SettingsTile(
-                icon: Icons.description_rounded,
-                title: 'Terms of Service',
-                trailing: _externalIcon(context),
-                showChevron: false,
-                onTap: () => _openUrl(context, SupportConfig.termsUrl),
-              ),
-              SettingsTile(
-                icon: Icons.privacy_tip_rounded,
-                title: 'Privacy Policy',
-                trailing: _externalIcon(context),
-                showChevron: false,
-                onTap: () => _openUrl(context, SupportConfig.privacyUrl),
-              ),
-            ],
-          ),
-          if (kDebugMode) ...[
-            const SizedBox(height: AppSpacing.lg),
-            SettingsGroup(
-              title: 'Developer',
-              children: [
                 SettingsTile(
-                  icon: Icons.restart_alt_rounded,
-                  title: 'Reset onboarding',
-                  subtitle: 'Shows the intro screens on next launch',
-                  onTap: () async {
-                    await ref.read(localStoreProvider).resetOnboarding();
-                    if (context.mounted) {
-                      AppSnack.success(context, 'Onboarding reset');
-                    }
-                  },
+                  icon: Icons.privacy_tip_rounded,
+                  title: 'Privacy Policy',
+                  trailing: _externalIcon(context),
+                  showChevron: false,
+                  onTap: () => _openUrl(context, SupportConfig.privacyUrl),
                 ),
-                if (signedIn) const _CopyIdTokenTile(),
               ],
             ),
+            if (kDebugMode) ...[
+              const SizedBox(height: AppSpacing.lg),
+              SettingsGroup(
+                title: 'Developer',
+                children: [
+                  SettingsTile(
+                    icon: Icons.restart_alt_rounded,
+                    title: 'Reset onboarding',
+                    subtitle: 'Shows the intro screens on next launch',
+                    onTap: () async {
+                      await ref.read(localStoreProvider).resetOnboarding();
+                      if (context.mounted) {
+                        AppSnack.success(context, 'Onboarding reset');
+                      }
+                    },
+                  ),
+                  if (signedIn) const _CopyIdTokenTile(),
+                ],
+              ),
+            ],
+            if (signedIn) ...[
+              const SizedBox(height: AppSpacing.md),
+              Divider(height: 1, color: c.divider),
+              SettingsTile(
+                icon: Icons.logout_rounded,
+                title: 'Log out',
+                destructive: true,
+                onTap: () => _confirmSignOut(context, ref),
+              ),
+              SettingsTile(
+                icon: Icons.devices_rounded,
+                title: 'Log out of all devices',
+                subtitle: 'Ends every session, including this one',
+                destructive: true,
+                onTap: () => _confirmLogoutAll(context, ref),
+              ),
+              SettingsTile(
+                icon: Icons.delete_forever_rounded,
+                title: 'Delete account',
+                subtitle: 'Permanently erase your account and data',
+                destructive: true,
+                onTap: () => _confirmDeleteAccount(context, ref),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.xl),
+            const _VersionFooter(),
           ],
-          if (signedIn) ...[
-            const SizedBox(height: AppSpacing.md),
-            Divider(height: 1, color: c.divider),
-            SettingsTile(
-              icon: Icons.logout_rounded,
-              title: 'Log out',
-              destructive: true,
-              onTap: () => _confirmSignOut(context, ref),
-            ),
-            SettingsTile(
-              icon: Icons.devices_rounded,
-              title: 'Log out of all devices',
-              subtitle: 'Ends every session, including this one',
-              destructive: true,
-              onTap: () => _confirmLogoutAll(context, ref),
-            ),
-            SettingsTile(
-              icon: Icons.delete_forever_rounded,
-              title: 'Delete account',
-              subtitle: 'Permanently erase your account and data',
-              destructive: true,
-              onTap: () => _confirmDeleteAccount(context, ref),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.xl),
-          const _VersionFooter(),
-        ],
+        ),
       ),
     );
   }
@@ -330,7 +344,9 @@ class _ProfileHeader extends StatelessWidget {
     // Email, else the phone number for phone-OTP accounts — unless the name
     // line is already showing it.
     final contact = user.email ??
-        (phone == null || phone.isEmpty ? null : AuthValidators.formatPhone(phone));
+        (phone == null || phone.isEmpty
+            ? null
+            : AuthValidators.formatPhone(phone));
     final email = contact == name ? null : contact;
 
     return Row(
@@ -455,12 +471,10 @@ class _QuickActions extends ConsumerWidget {
     final wishlistCount = ref.watch(
       wishlistControllerProvider.select((s) => s.length),
     );
-    final addressCount = signedIn
-        ? ref.watch(addressControllerProvider).valueOrNull?.length
-        : 0;
-    final orderCount = signedIn
-        ? ref.watch(orderHistoryProvider).valueOrNull?.length
-        : 0;
+    final addressCount =
+        signedIn ? ref.watch(addressControllerProvider).valueOrNull?.length : 0;
+    final orderCount =
+        signedIn ? ref.watch(orderHistoryProvider).valueOrNull?.length : 0;
 
     void requireSignIn(VoidCallback action) {
       if (signedIn) {

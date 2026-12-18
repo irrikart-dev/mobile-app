@@ -249,99 +249,104 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
           ),
         ],
       ),
-      body: CustomScrollView(
-        slivers: [
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: _FilterBarDelegate(
-              background: c.background,
-              divider: c.divider,
-              child: ChipRow(
-                glass: true,
-                children: [
-                  AppChip(
-                    label: _filter.sort.chipLabel,
-                    icon: Icons.swap_vert_rounded,
-                    dropdown: true,
-                    selected: _filter.sort != CatalogSort.newest,
-                    onTap: _pickSort,
-                  ),
-                  AppChip(
-                    label: 'In stock',
-                    icon: _filter.inStockOnly
-                        ? Icons.check_rounded
-                        : Icons.inventory_rounded,
-                    selected: _filter.inStockOnly,
-                    onTap: () => setState(
-                      () => _filter = _filter.copyWith(
-                        inStockOnly: !_filter.inStockOnly,
-                      ),
-                    ),
-                  ),
-                  // Hidden when nothing in the category carries a brand —
-                  // e.g. the offline fixtures, which predate brands.
-                  if (brandOptions.isNotEmpty || selectedBrands.isNotEmpty)
-                    AppChip(
-                      label: brandLabel,
-                      icon: Icons.sell_rounded,
-                      dropdown: true,
-                      selected: selectedBrands.isNotEmpty,
-                      onTap: () => _pickBrands(brandOptions),
-                    ),
-                  AppChip(
-                    label: rating == null ? 'Rating' : _ratingLabel(rating),
-                    icon: Icons.star_rounded,
-                    dropdown: true,
-                    selected: rating != null,
-                    onTap: _pickRating,
-                  ),
-                  AppChip(
-                    label: priceLabel,
-                    icon: Icons.currency_rupee_rounded,
-                    dropdown: true,
-                    selected: _filter.hasPrice,
-                    enabled: canFilterPrice,
-                    onTap: () => _pickPrice(minPrice, maxPrice),
-                  ),
-                  if (_filter.isActive)
-                    AppChip(
-                      label: 'Clear',
-                      icon: Icons.close_rounded,
-                      onTap: _clearFilters,
-                    ),
-                ],
-              ),
-            ),
-          ),
-          if (subcategories.isNotEmpty)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.sm),
+      body: RefreshIndicator(
+        color: c.primary,
+        onRefresh: () => ref.refresh(catalogDataProvider.future),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: _FilterBarDelegate(
+                background: c.background,
+                divider: c.divider,
                 child: ChipRow(
+                  glass: true,
                   children: [
                     AppChip(
-                      label: 'All',
-                      selected: _subId == null,
-                      onTap: () => setState(() => _subId = null),
+                      label: _filter.sort.chipLabel,
+                      icon: Icons.swap_vert_rounded,
+                      dropdown: true,
+                      selected: _filter.sort != CatalogSort.newest,
+                      onTap: _pickSort,
                     ),
-                    for (final sub in subcategories)
-                      AppChip(
-                        label: sub.name,
-                        selected: _subId == sub.id,
-                        onTap: () => setState(
-                          () => _subId = _subId == sub.id ? null : sub.id,
+                    AppChip(
+                      label: 'In stock',
+                      icon: _filter.inStockOnly
+                          ? Icons.check_rounded
+                          : Icons.inventory_rounded,
+                      selected: _filter.inStockOnly,
+                      onTap: () => setState(
+                        () => _filter = _filter.copyWith(
+                          inStockOnly: !_filter.inStockOnly,
                         ),
+                      ),
+                    ),
+                    // Hidden when nothing in the category carries a brand —
+                    // e.g. the offline fixtures, which predate brands.
+                    if (brandOptions.isNotEmpty || selectedBrands.isNotEmpty)
+                      AppChip(
+                        label: brandLabel,
+                        icon: Icons.sell_rounded,
+                        dropdown: true,
+                        selected: selectedBrands.isNotEmpty,
+                        onTap: () => _pickBrands(brandOptions),
+                      ),
+                    AppChip(
+                      label: rating == null ? 'Rating' : _ratingLabel(rating),
+                      icon: Icons.star_rounded,
+                      dropdown: true,
+                      selected: rating != null,
+                      onTap: _pickRating,
+                    ),
+                    AppChip(
+                      label: priceLabel,
+                      icon: Icons.currency_rupee_rounded,
+                      dropdown: true,
+                      selected: _filter.hasPrice,
+                      enabled: canFilterPrice,
+                      onTap: () => _pickPrice(minPrice, maxPrice),
+                    ),
+                    if (_filter.isActive)
+                      AppChip(
+                        label: 'Clear',
+                        icon: Icons.close_rounded,
+                        onTap: _clearFilters,
                       ),
                   ],
                 ),
               ),
             ),
-          const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xs)),
-          ...body,
-          SliverToBoxAdapter(
-            child: SizedBox(height: AppSpacing.xl + context.bottomInset),
-          ),
-        ],
+            if (subcategories.isNotEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  child: ChipRow(
+                    children: [
+                      AppChip(
+                        label: 'All',
+                        selected: _subId == null,
+                        onTap: () => setState(() => _subId = null),
+                      ),
+                      for (final sub in subcategories)
+                        AppChip(
+                          label: sub.name,
+                          selected: _subId == sub.id,
+                          onTap: () => setState(
+                            () => _subId = _subId == sub.id ? null : sub.id,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xs)),
+            ...body,
+            SliverToBoxAdapter(
+              child: SizedBox(height: AppSpacing.xl + context.bottomInset),
+            ),
+          ],
+        ),
       ),
     );
   }

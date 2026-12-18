@@ -12,6 +12,7 @@ import '../../../models/variant_options.dart';
 import '../../../models/wishlist_state.dart';
 import '../../../route/route_constants.dart';
 import '../../reviews/view/product_reviews_screen.dart';
+import '../../reviews/view/reviews_providers.dart';
 import 'components/add_to_cart_bar.dart';
 import 'components/bulk_order_card.dart';
 import 'components/delivery_info_card.dart';
@@ -367,38 +368,46 @@ class _ProductDetailsBody extends ConsumerWidget {
       ),
       body: Stack(
         children: [
-          CustomScrollView(
-            controller: scroll,
-            slivers: [
-              SliverToBoxAdapter(
-                child: Stack(
-                  children: [
-                    Positioned(
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      height: galleryHeight,
-                      child: ProductGallery(
-                        // Re-key per product so the page resets when
-                        // navigating between related products.
-                        key: ValueKey(product.slug),
-                        images: galleryImages,
-                        isRemote:
-                            product.images.isNotEmpty || product.hasRemoteImage,
-                        videoUrl: product.videoUrl,
+          RefreshIndicator(
+            color: c.primary,
+            onRefresh: () {
+              ref.invalidate(productReviewsProvider);
+              return ref.refresh(catalogDataProvider.future);
+            },
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              controller: scroll,
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
                         height: galleryHeight,
-                        overlap: _overlap,
-                        dimmed: variant.hasPrice && !buyable,
+                        child: ProductGallery(
+                          // Re-key per product so the page resets when
+                          // navigating between related products.
+                          key: ValueKey(product.slug),
+                          images: galleryImages,
+                          isRemote: product.images.isNotEmpty ||
+                              product.hasRemoteImage,
+                          videoUrl: product.videoUrl,
+                          height: galleryHeight,
+                          overlap: _overlap,
+                          dimmed: variant.hasPrice && !buyable,
+                        ),
                       ),
-                    ),
-                    Padding(
-                      padding: EdgeInsets.only(top: galleryHeight - _overlap),
-                      child: sheet,
-                    ),
-                  ],
+                      Padding(
+                        padding: EdgeInsets.only(top: galleryHeight - _overlap),
+                        child: sheet,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           Positioned(
             top: 0,

@@ -146,17 +146,22 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ),
             ),
             Expanded(
-              child: CustomScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                slivers: [
-                  ...slivers,
-                  SliverToBoxAdapter(
-                    child: SizedBox(
-                      height: AppSpacing.xl + context.bottomInset,
+              child: RefreshIndicator(
+                color: c.primary,
+                onRefresh: () => ref.refresh(catalogDataProvider.future),
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  slivers: [
+                    ...slivers,
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: AppSpacing.xl + context.bottomInset,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
@@ -377,9 +382,8 @@ class _CategoryRail extends StatelessWidget {
       maxScaleFactor: 1.15,
       child: Builder(
         builder: (context) {
-          final line =
-              MediaQuery.textScalerOf(context).scale(style.fontSize!) *
-                  style.height!;
+          final line = MediaQuery.textScalerOf(context).scale(style.fontSize!) *
+              style.height!;
           return SizedBox(
             height: _tile + AppSpacing.sm + line * 2 + 4,
             child: ListView.separated(

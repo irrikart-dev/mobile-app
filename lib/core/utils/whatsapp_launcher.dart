@@ -10,8 +10,9 @@ import '../config/support_config.dart';
 Future<void> openWhatsAppSupport(
   BuildContext context, {
   String message = SupportConfig.whatsAppDefaultMessage,
+  String phone = SupportConfig.whatsAppNumber,
 }) async {
-  final uri = Uri.https('wa.me', '/${SupportConfig.whatsAppNumber}', {
+  final uri = Uri.https('wa.me', '/$phone', {
     'text': message,
   });
   final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);

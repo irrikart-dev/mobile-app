@@ -5,6 +5,10 @@
 abstract final class SupportConfig {
   static const whatsAppNumber = '919711091823';
 
+  /// Where bulk quote requests are sent after `POST /rfq` succeeds. Same as
+  /// support until IrriKart gives a separate sales number.
+  static const rfqWhatsAppNumber = whatsAppNumber;
+
   static const whatsAppDefaultMessage =
       'Hi IrriKart, I have a question about your products.';
 

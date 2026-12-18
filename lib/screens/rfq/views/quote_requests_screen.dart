@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../components/ui/ui.dart';
 import '../../../core/auth/auth_service.dart';
+import '../../../core/config/support_config.dart';
 import '../../../core/network/api_envelope.dart';
+import '../../../core/utils/whatsapp_launcher.dart';
 import '../../../models/order_data.dart' show orderErrorMessage;
 import '../../../models/rfq_data.dart';
 import '../../../route/route_constants.dart';
@@ -47,6 +49,24 @@ Future<void> showQuoteRequestSheet(
     onAction: () => Navigator.pushNamed(context, quoteRequestsScreenRoute),
     duration: const Duration(seconds: 4),
   );
+  await openWhatsAppSupport(
+    context,
+    phone: SupportConfig.rfqWhatsAppNumber,
+    message: rfqWhatsAppMessage(sent, productName: productName),
+  );
+}
+
+/// Prefilled WhatsApp text for a submitted bulk quote request.
+String rfqWhatsAppMessage(QuoteRequest rfq, {String? productName}) {
+  final product = rfq.productTitle ?? productName;
+  final requirements = rfq.requirements?.trim() ?? '';
+  return [
+    'Hi IrriKart, I just requested a bulk quote.',
+    if (product != null) 'Product: $product',
+    'Quantity: ${rfq.quantity}',
+    if (requirements.isNotEmpty) 'Requirements: $requirements',
+    'Ref: ${rfq.id}',
+  ].join('\n');
 }
 
 class _QuoteRequestForm extends ConsumerStatefulWidget {
