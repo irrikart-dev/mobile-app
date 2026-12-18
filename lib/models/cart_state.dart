@@ -13,6 +13,15 @@ import 'catalog_product.dart';
 
 export '../core/network/api_envelope.dart' show AuthRequiredException;
 
+/// Most units of one product (all its variants together) a cart can hold.
+/// The server enforces the same limit; bigger orders go through bulk enquiry.
+const kMaxQtyPerProduct = 5;
+
+/// Shown when the per-product limit stops an add or a quantity change.
+const perProductLimitMessage =
+    'You can buy up to $kMaxQtyPerProduct of a product per order. '
+    'For more, send a bulk enquiry.';
+
 /// A message safe to show a user for any error a cart call can throw.
 String cartErrorMessage(Object error) {
   if (error is AuthRequiredException) {
@@ -208,6 +217,20 @@ class Cart {
   final num total;
 
   bool get isEmpty => items.isEmpty;
+
+  /// Units of [productId] in the cart across its variants, leaving out
+  /// [exceptLineId].
+  int quantityOfProduct(String productId, {String? exceptLineId}) => items
+      .where((l) => l.productId == productId && l.id != exceptLineId)
+      .fold(0, (sum, l) => sum + l.quantity);
+
+  /// The most [line] can be raised to: its stock, and what the per-product
+  /// limit leaves after the product's other lines.
+  int maxForLine(CartLine line) {
+    final room = kMaxQtyPerProduct -
+        quantityOfProduct(line.productId, exceptLineId: line.id);
+    return line.available < room ? line.available : room;
+  }
 
   factory Cart.fromJson(Map<String, dynamic> json) {
     return Cart(
@@ -443,6 +466,13 @@ class CartController extends AsyncNotifier<Cart> {
     final index = lines.indexWhere((l) => l.variantId == variantId);
     final fresh = guestLineFor(match.product, match.variant, quantity);
     final wanted = (index >= 0 ? lines[index].quantity : 0) + quantity;
+    final others = _withLines(Cart.empty, lines).quantityOfProduct(
+      match.product.id,
+      exceptLineId: fresh.id,
+    );
+    if (others + wanted > kMaxQtyPerProduct) {
+      throw const ApiException(409, perProductLimitMessage);
+    }
     if (wanted > fresh.available) {
       throw ApiException(409, 'Only ${fresh.available} of this item available');
     }
@@ -505,6 +535,19 @@ class CartController extends AsyncNotifier<Cart> {
     if (current != null) {
       final lines = [...current.items];
       final index = lines.indexWhere((l) => l.variantId == variantId);
+      final productId = index >= 0
+          ? lines[index].productId
+          : ref
+              .read(catalogDataProvider)
+              .valueOrNull
+              ?.findVariant(variantId)
+              ?.product
+              .id;
+      // Same check the server makes, so the refusal is instant.
+      if (productId != null &&
+          current.quantityOfProduct(productId) + quantity > kMaxQtyPerProduct) {
+        throw const ApiException(409, perProductLimitMessage);
+      }
       if (index >= 0) {
         lines[index] =
             lines[index].copyWith(quantity: lines[index].quantity + quantity);
@@ -543,16 +586,28 @@ class CartController extends AsyncNotifier<Cart> {
       if (line == null) {
         throw const ApiException(404, 'That item is no longer in your cart.');
       }
-      if (quantity > line.available) {
+      if (quantity > line.quantity && quantity > current.maxForLine(line)) {
         throw ApiException(
           409,
-          'Only ${line.available} of this item available',
+          quantity > line.available
+              ? 'Only ${line.available} of this item available'
+              : perProductLimitMessage,
         );
       }
       state = AsyncData(
         _saveGuest(_withUpdatedQuantity(current, itemId, quantity).items),
       );
       return;
+    }
+    final existing = state.valueOrNull;
+    final line = existing?.items.where((l) => l.id == itemId).firstOrNull;
+    if (existing != null &&
+        line != null &&
+        quantity > line.quantity &&
+        existing.quantityOfProduct(line.productId, exceptLineId: line.id) +
+                quantity >
+            kMaxQtyPerProduct) {
+      throw const ApiException(409, perProductLimitMessage);
     }
     if (!_pendingLineIds.add(itemId)) return;
     final previous = state;

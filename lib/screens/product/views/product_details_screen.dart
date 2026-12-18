@@ -141,8 +141,16 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
             .take(10)
             .toList();
 
-        // Never let the chosen quantity exceed what can actually be bought.
-        final maxQty = variant.available < 1 ? 1 : variant.available;
+        // Never let the chosen quantity exceed what can actually be bought:
+        // stock, and the per-product limit less what the cart already holds.
+        final inCart = ref
+                .watch(cartControllerProvider)
+                .valueOrNull
+                ?.quantityOfProduct(product.id) ??
+            0;
+        final room = kMaxQtyPerProduct - inCart;
+        final buyableQty = variant.available < room ? variant.available : room;
+        final maxQty = buyableQty < 1 ? 1 : buyableQty;
         final qty = _qty.clamp(1, maxQty);
 
         final categoryLabel = product.categoryName.isNotEmpty

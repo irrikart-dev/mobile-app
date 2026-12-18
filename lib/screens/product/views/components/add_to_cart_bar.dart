@@ -8,6 +8,7 @@ import '../../../../components/product/add_to_cart.dart';
 import '../../../../components/ui/ui.dart';
 import '../../../../core/network/api_envelope.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../models/cart_state.dart' show perProductLimitMessage;
 import '../../../../models/catalog_product.dart';
 import '../../../../route/route_constants.dart';
 import '../../../rfq/views/quote_requests_screen.dart';
@@ -164,6 +165,10 @@ class _AddToCartBarState extends ConsumerState<AddToCartBar> {
               QuantityStepper(
                 value: widget.qty,
                 max: widget.maxQty,
+                // stopped by the per-product limit rather than stock
+                onMaxReached: widget.maxQty < variant.available
+                    ? () => AppSnack.show(context, perProductLimitMessage)
+                    : null,
                 busy: _busy,
                 onChanged: widget.onQtyChanged,
               ),

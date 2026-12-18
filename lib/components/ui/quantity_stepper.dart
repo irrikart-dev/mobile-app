@@ -19,6 +19,8 @@ enum StepperSize {
 /// When [allowRemove] is true and the value is at [min], the minus button
 /// becomes a trash icon and emits `min - 1` (i.e. 0) so the caller can drop
 /// the line. [max] disables plus; [busy] dims the whole control.
+/// [onMaxReached], when set, runs on a tap of the (greyed) plus at [max] so
+/// the caller can say why it stops there.
 class QuantityStepper extends StatelessWidget {
   const QuantityStepper({
     super.key,
@@ -30,6 +32,7 @@ class QuantityStepper extends StatelessWidget {
     this.busy = false,
     this.size = StepperSize.md,
     this.filled = false,
+    this.onMaxReached,
   });
 
   final int value;
@@ -39,6 +42,7 @@ class QuantityStepper extends StatelessWidget {
   final bool allowRemove;
   final bool busy;
   final StepperSize size;
+  final VoidCallback? onMaxReached;
 
   /// Solid primary background (used on product cards once added).
   final bool filled;
@@ -103,7 +107,9 @@ class QuantityStepper extends StatelessWidget {
               size: size,
               color: canIncrement ? accent : c.textDisabled,
               semantic: 'Increase quantity',
-              onTap: canIncrement ? () => tap(value + 1) : null,
+              onTap: canIncrement
+                  ? () => tap(value + 1)
+                  : (!busy && atMax ? onMaxReached : null),
             ),
           ],
         ),

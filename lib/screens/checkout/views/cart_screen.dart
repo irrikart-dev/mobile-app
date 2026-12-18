@@ -180,6 +180,7 @@ class _CartList extends ConsumerWidget {
             _CartLineRow(
               key: ValueKey(cart.items[i].id),
               line: cart.items[i],
+              max: cart.maxForLine(cart.items[i]),
               onQtyChanged: (q) =>
                   _updateQty(snackContext, ref, cart.items[i], q),
               onRemove: () => _remove(snackContext, ref, cart.items[i]),
@@ -328,11 +329,15 @@ class _CartLineRow extends StatelessWidget {
   const _CartLineRow({
     super.key,
     required this.line,
+    required this.max,
     required this.onQtyChanged,
     required this.onRemove,
   });
 
   final CartLine line;
+
+  /// Stock and the per-product limit, whichever is lower.
+  final int max;
   final ValueChanged<int> onQtyChanged;
   final VoidCallback onRemove;
 
@@ -417,7 +422,13 @@ class _CartLineRow extends StatelessWidget {
                         value: line.quantity,
                         onChanged: onQtyChanged,
                         allowRemove: true,
-                        max: line.available,
+                        max: max,
+                        onMaxReached: max < line.available
+                            ? () => AppSnack.show(
+                                  context,
+                                  perProductLimitMessage,
+                                )
+                            : null,
                         size: StepperSize.sm,
                       ),
                     ],

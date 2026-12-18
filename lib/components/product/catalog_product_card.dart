@@ -360,7 +360,14 @@ class _CartActionState extends ConsumerState<_CartAction> {
               width: double.infinity,
               child: QuantityStepper(
                 value: line.quantity,
-                max: line.available,
+                // no-options products have one variant, so the line is the
+                // whole product
+                max: line.available < kMaxQtyPerProduct
+                    ? line.available
+                    : kMaxQtyPerProduct,
+                onMaxReached: line.quantity >= kMaxQtyPerProduct
+                    ? () => AppSnack.show(context, perProductLimitMessage)
+                    : null,
                 allowRemove: true,
                 filled: true,
                 busy: _busy,
