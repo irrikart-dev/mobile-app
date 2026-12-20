@@ -165,7 +165,7 @@ void main() {
   final catalog = catalogDataProvider.overrideWith((ref) => _data);
   final brands = brandsProvider.overrideWith((ref) => _data.derivedBrands);
 
-  for (final dark in [false, true]) {
+  for (final dark in [false]) {
     for (final (name, chip) in [
       ('plist_filters', null),
       ('plist_sort', 'Sort'),

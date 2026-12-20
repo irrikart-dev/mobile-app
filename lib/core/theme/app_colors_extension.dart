@@ -167,54 +167,6 @@ class AppColorsExt extends ThemeExtension<AppColorsExt> {
     ],
   );
 
-  static const AppColorsExt dark = AppColorsExt(
-    background: AppColors.darkBackground,
-    surface: AppColors.darkSurface,
-    surfaceRaised: AppColors.darkSurfaceVariant,
-    surfaceSunken: Color(0xFF121714),
-    tint: AppColors.darkTint,
-    accent: AppColors.greenPrimary,
-    navBar: Color(0xFF1B241E),
-    onNavBar: AppColors.inkDark,
-    textPrimary: AppColors.inkDark,
-    textSecondary: AppColors.inkSecondaryDark,
-    textMuted: AppColors.inkMutedDark,
-    textDisabled: AppColors.inkDisabledDark,
-    textOnPrimary: AppColors.darkBackground,
-    border: AppColors.lineDark,
-    borderStrong: AppColors.lineStrongDark,
-    divider: AppColors.lineSoftDark,
-    primary: AppColors.greenPrimary,
-    primarySoft: Color(0xFF1C2D18),
-    onPrimarySoft: AppColors.greenPrimaryLight,
-    secondary: AppColors.greenSecondaryLight,
-    secondarySoft: Color(0xFF10262F),
-    success: Color(0xFF4ADE80),
-    successSoft: Color(0xFF13291B),
-    warning: Color(0xFFFBBF24),
-    warningSoft: Color(0xFF2E2410),
-    error: Color(0xFFF87171),
-    errorSoft: Color(0xFF331A1A),
-    info: Color(0xFF60A5FA),
-    infoSoft: Color(0xFF15223A),
-    discount: Color(0xFF4ADE80),
-    rating: Color(0xFFFBBF24),
-    wishlist: Color(0xFFFF6B70),
-    scrim: Color(0xB3000000),
-    inStock: Color(0xFF4ADE80),
-    lowStock: Color(0xFFFBBF24),
-    outOfStock: Color(0xFF6B7280),
-    vendorBadge: Color(0xFF2DD4BF),
-    rfqBadge: Color(0xFFF3B85C),
-    shadowCard: [],
-    shadowRaised: [
-      BoxShadow(color: Color(0x66000000), offset: Offset(0, 8), blurRadius: 24),
-    ],
-    shadowFloating: [
-      BoxShadow(color: Color(0x80000000), offset: Offset(0, 12), blurRadius: 32),
-    ],
-  );
-
   @override
   AppColorsExt copyWith() => this;
 

@@ -14,7 +14,6 @@ import 'package:irrikart/models/order_data.dart';
 import 'package:irrikart/models/wishlist_state.dart';
 import 'package:irrikart/screens/address/views/add_edit_address_screen.dart';
 import 'package:irrikart/screens/address/views/addresses_screen.dart';
-import 'package:irrikart/screens/preferences/views/preferences_screen.dart';
 import 'package:irrikart/screens/profile/views/account_providers.dart';
 import 'package:irrikart/screens/user_info/views/user_info_screen.dart';
 
@@ -136,7 +135,7 @@ class _PushedState extends State<_Pushed> {
 
 void main() {
   setUpAll(loadShotFonts);
-  for (final dark in [false, true]) {
+  for (final dark in [false]) {
     testWidgets(
       'account $dark',
       (t) => shot(
@@ -188,16 +187,6 @@ void main() {
         t,
         'details',
         const _Pushed(UserInfoScreen()),
-        dark: dark,
-        overrides: _signedIn,
-      ),
-    );
-    testWidgets(
-      'appearance $dark',
-      (t) => shot(
-        t,
-        'appearance',
-        const _Pushed(PreferencesScreen()),
         dark: dark,
         overrides: _signedIn,
       ),

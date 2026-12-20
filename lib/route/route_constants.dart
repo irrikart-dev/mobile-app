@@ -14,7 +14,6 @@ const String searchScreenRoute = 'search';
 const String bookmarkScreenRoute = 'bookmark';
 
 const String userInfoScreenRoute = 'user_info';
-const String preferencesScreenRoute = 'preferences';
 const String addressesScreenRoute = 'addresses';
 const String addNewAddressesScreenRoute = 'add_new_addresses';
 const String savedPaymentMethodsScreenRoute = 'saved_payment_methods';

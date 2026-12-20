@@ -12,17 +12,16 @@ import 'tokens/typography_tokens.dart';
 /// semantic roles in [AppColorsExt] — so stock Material widgets already look
 /// like the rest of the app before any screen-level styling.
 abstract final class AppTheme {
-  static ThemeData get light => _build(Brightness.light);
-  static ThemeData get dark => _build(Brightness.dark);
+  static ThemeData get light => _build();
 
   static const double buttonHeight = 54;
 
-  static ThemeData _build(Brightness brightness) {
-    final isLight = brightness == Brightness.light;
-    final c = isLight ? AppColorsExt.light : AppColorsExt.dark;
+  static ThemeData _build() {
+    const brightness = Brightness.light;
+    const c = AppColorsExt.light;
 
     final scheme = ColorScheme.fromSeed(
-      seedColor: isLight ? AppColors.primary : AppColors.greenPrimary,
+      seedColor: AppColors.primary,
       brightness: brightness,
     ).copyWith(
       primary: c.primary,
@@ -32,7 +31,7 @@ abstract final class AppTheme {
       secondary: c.secondary,
       onSecondary: AppColors.white,
       secondaryContainer: c.secondarySoft,
-      tertiary: isLight ? AppColors.tertiary : AppColors.greenTertiary,
+      tertiary: AppColors.tertiary,
       onTertiary: AppColors.white,
       error: c.error,
       onError: AppColors.white,
@@ -68,7 +67,7 @@ abstract final class AppTheme {
       canvasColor: c.background,
       dividerColor: c.divider,
       splashFactory: InkSparkle.splashFactory,
-      extensions: <ThemeExtension<dynamic>>[c],
+      extensions: const <ThemeExtension<dynamic>>[c],
       visualDensity: VisualDensity.standard,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
@@ -86,9 +85,7 @@ abstract final class AppTheme {
         titleSpacing: AppSpacing.gutter,
         titleTextStyle: textTheme.titleLarge,
         iconTheme: IconThemeData(color: c.textPrimary, size: 22),
-        systemOverlayStyle: (isLight
-                ? SystemUiOverlayStyle.dark
-                : SystemUiOverlayStyle.light)
+        systemOverlayStyle: SystemUiOverlayStyle.dark
             .copyWith(statusBarColor: Colors.transparent),
       ),
       iconTheme: IconThemeData(color: c.textPrimary, size: 22),
@@ -224,9 +221,8 @@ abstract final class AppTheme {
         height: AppSpacing.navBarHeight,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (s) => textTheme.labelSmall?.copyWith(
-            color: s.contains(WidgetState.selected)
-                ? c.textPrimary
-                : c.textMuted,
+            color:
+                s.contains(WidgetState.selected) ? c.textPrimary : c.textMuted,
           ),
         ),
       ),
@@ -298,8 +294,8 @@ abstract final class AppTheme {
         textStyle: textTheme.bodyMedium,
       ),
       tooltipTheme: TooltipThemeData(
-        decoration: BoxDecoration(
-          color: isLight ? AppColors.ink : c.surfaceRaised,
+        decoration: const BoxDecoration(
+          color: AppColors.ink,
           borderRadius: AppRadius.smAll,
         ),
         textStyle: textTheme.bodySmall?.copyWith(color: AppColors.white),
@@ -314,11 +310,10 @@ abstract final class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: isLight ? AppColors.ink : c.surfaceRaised,
+        backgroundColor: AppColors.ink,
         contentTextStyle:
             textTheme.bodyMedium?.copyWith(color: AppColors.white),
-        actionTextColor:
-            isLight ? AppColors.primaryLight : AppColors.greenPrimaryLight,
+        actionTextColor: AppColors.primaryLight,
         elevation: 0,
         insetPadding: const EdgeInsets.fromLTRB(
           AppSpacing.gutter,

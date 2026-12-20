@@ -10,7 +10,6 @@ import 'package:irrikart/core/push/push_service.dart';
 import 'package:irrikart/core/startup/app_bootstrap.dart';
 import 'package:irrikart/core/storage/local_store.dart';
 import 'package:irrikart/core/theme/app_theme.dart';
-import 'package:irrikart/core/theme/theme_mode_controller.dart';
 import 'package:irrikart/models/catalog_data.dart';
 import 'package:irrikart/route/route_constants.dart';
 import 'package:irrikart/route/route_tracker.dart';
@@ -118,8 +117,6 @@ class _IrriKartAppState extends ConsumerState<IrriKartApp>
       debugShowCheckedModeBanner: false,
       title: 'IrriKart',
       theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: ref.watch(themeModeProvider),
       navigatorKey: rootNavigatorKey,
       navigatorObservers: [_routeTracker],
       onGenerateRoute: router.generateRoute,

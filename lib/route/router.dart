@@ -51,8 +51,6 @@ Route<dynamic> generateRoute(RouteSettings settings) {
       return page((_) => const BookmarkScreen());
     case userInfoScreenRoute:
       return page((_) => const UserInfoScreen());
-    case preferencesScreenRoute:
-      return page((_) => const PreferencesScreen());
     case addressesScreenRoute:
       return page((_) => const AddressesScreen());
     case addNewAddressesScreenRoute:

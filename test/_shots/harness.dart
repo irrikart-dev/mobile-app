@@ -58,8 +58,6 @@ Future<void> shot(
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: dark ? ThemeMode.dark : ThemeMode.light,
         home: child,
       ),
     ),

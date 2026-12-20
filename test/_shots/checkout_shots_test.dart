@@ -389,7 +389,7 @@ void main() {
 
   setUpAll(loadShotFonts);
 
-  for (final dark in [false, true]) {
+  for (final dark in [false]) {
     testWidgets('cart tab dark=$dark', (t) => shot(
           t,
           'cart_tab',

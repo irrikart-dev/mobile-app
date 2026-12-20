@@ -113,7 +113,7 @@ void main() {
       products: bundled.products,
     );
   });
-  for (final dark in [false, true]) {
+  for (final dark in [false]) {
     // Categories without images (e.g. fresh from the admin dashboard) fall
     // back to their glyph.
     testWidgets(

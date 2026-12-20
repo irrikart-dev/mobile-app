@@ -131,7 +131,7 @@ Future<void> Function(WidgetTester) _scrollTo(double offset) => (t) async {
 void main() {
   setUpAll(loadShotFonts);
 
-  for (final dark in [false, true]) {
+  for (final dark in [false]) {
     testWidgets('pdp top $dark', (t) async {
       _mockAssets(t);
       await shot(

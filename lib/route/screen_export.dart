@@ -16,7 +16,6 @@ export '/screens/order/views/order_detail_screen.dart';
 export '/screens/order/views/orders_screen.dart';
 export '/screens/order/views/return_request_screen.dart';
 export '/screens/payment_methods/views/saved_payment_methods_screen.dart';
-export '/screens/preferences/views/preferences_screen.dart';
 export '/screens/product/views/product_details_screen.dart';
 export '/screens/product/views/product_list_screen.dart';
 export '/screens/product/views/product_returns_screen.dart';

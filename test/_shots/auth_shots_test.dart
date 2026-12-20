@@ -95,7 +95,7 @@ Future<void> _toOtpStep(WidgetTester t) async {
 
 void main() {
   setUpAll(loadShotFonts);
-  for (final dark in [false, true]) {
+  for (final dark in [false]) {
     testWidgets(
       'auth default $dark',
       (t) => shot(

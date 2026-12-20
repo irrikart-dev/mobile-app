@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,7 +23,6 @@ class LocalStore {
   final SharedPreferences _prefs;
 
   static const _onboardingDone = 'onboarding_completed';
-  static const _themeMode = 'theme_mode';
   static const _wishlist = 'wishlist_slugs';
   static const _recentSearches = 'recent_searches';
   static const _recentlyViewed = 'recently_viewed_slugs';
@@ -43,14 +41,6 @@ class LocalStore {
   Future<void> markOnboardingCompleted() =>
       _prefs.setBool(_onboardingDone, true);
   Future<void> resetOnboarding() => _prefs.remove(_onboardingDone);
-
-  ThemeMode get themeMode => switch (_prefs.getString(_themeMode)) {
-        'light' => ThemeMode.light,
-        'dark' => ThemeMode.dark,
-        _ => ThemeMode.system,
-      };
-  Future<void> setThemeMode(ThemeMode mode) =>
-      _prefs.setString(_themeMode, mode.name);
 
   Set<String> get wishlist =>
       (_prefs.getStringList(_wishlist) ?? const []).toSet();

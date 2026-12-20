@@ -9,7 +9,7 @@ import 'harness.dart';
 
 void main() {
   setUpAll(loadShotFonts);
-  for (final dark in [false, true]) {
+  for (final dark in [false]) {
     testWidgets('auth $dark', (t) => shot(t, 'auth', const AuthScreen(), dark: dark));
     testWidgets('onboarding $dark', (t) => shot(t, 'onboarding', const OnBordingScreen(), dark: dark));
   }

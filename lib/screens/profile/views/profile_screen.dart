@@ -13,7 +13,6 @@ import '../../../core/auth/auth_validators.dart';
 import '../../../core/config/support_config.dart';
 import '../../../core/push/push_service.dart';
 import '../../../core/storage/local_store.dart';
-import '../../../core/theme/theme_mode_controller.dart';
 import '../../../core/utils/whatsapp_launcher.dart';
 import '../../../entry_point_tab.dart';
 import '../../../models/address_data.dart';
@@ -33,7 +32,6 @@ class ProfileScreen extends ConsumerWidget {
     final user = ref.watch(accountUserProvider).valueOrNull ??
         ref.watch(authStateProvider).valueOrNull;
     final signedIn = user != null;
-    final themeMode = ref.watch(themeModeProvider);
     final c = context.colors;
 
     return Scaffold(
@@ -101,13 +99,6 @@ class ProfileScreen extends ConsumerWidget {
                         Navigator.pushNamed(context, quoteRequestsScreenRoute),
                   ),
                 ],
-                SettingsTile(
-                  icon: Icons.palette_rounded,
-                  title: 'Appearance',
-                  trailing: _TrailingValue(_themeLabel(themeMode)),
-                  onTap: () =>
-                      Navigator.pushNamed(context, preferencesScreenRoute),
-                ),
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -197,35 +188,11 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
-String _themeLabel(ThemeMode mode) => switch (mode) {
-      ThemeMode.light => 'Light',
-      ThemeMode.dark => 'Dark',
-      ThemeMode.system => 'System',
-    };
-
 Widget _externalIcon(BuildContext context) => Icon(
       Icons.north_east_rounded,
       size: 18,
       color: context.colors.textMuted,
     );
-
-/// Muted current-value label shown before a row's chevron ("Light").
-class _TrailingValue extends StatelessWidget {
-  const _TrailingValue(this.value);
-
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: AppSpacing.xs),
-      child: Text(
-        value,
-        style: context.text.body.copyWith(color: context.colors.textMuted),
-      ),
-    );
-  }
-}
 
 Future<void> _openUrl(BuildContext context, String url) async {
   final ok = await launchUrl(
