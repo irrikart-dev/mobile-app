@@ -1,18 +1,18 @@
 # Terms and Conditions
 
-## Welcome to Irrikart.com
+## Welcome to IRRIKART
 
-These terms and conditions outline the rules and regulations for using Irrikart’s Website, located at www.Irrikart.com.
+These terms and conditions outline the rules and regulations for using the IRRIKART mobile application.
 
 ## User Terms
 
-These Terms of Use ("Terms of Use") mandate the terms on which users ("You" or "Your" or "Yourself" or "Users") are interested in browsing or availing IRRIKART Services (defined below), and accessing the platform www.IRRIKART.com and the mobile application owned and operated by Irriworld Industries ("IRRIKART") collectively referred to as, the "Platform" connects with the merchants registered on the Platform ("Tied-up Merchants"), merchants not registered on the Platform ("Non-tied up Merchants") (together from now on referred to as "Merchants") and with delivery partners ("Delivery Partners") to avail the IRRIKART Services.
+These Terms of Use ("Terms of Use") mandate the terms on which users ("You" or "Your" or "Yourself" or "Users") are interested in browsing or availing IRRIKART Services (defined below), and accessing the IRRIKART mobile application owned and operated by Irriworld Industries ("IRRIKART") collectively referred to as, the "Platform" connects with the merchants registered on the Platform ("Tied-up Merchants"), merchants not registered on the Platform ("Non-tied up Merchants") (together from now on referred to as "Merchants") and with delivery partners ("Delivery Partners") to avail the IRRIKART Services.
 
 Please read the Terms of Use carefully before using the Platform registering on the Platform or accessing any material or information through the Platform. By clicking on the "I Accept" button, you accept these Terms of Use and agree to be legally bound by the same.
 
 Use of and access to the Platform is offered to You upon the condition of acceptance of all the terms, conditions and notices contained in this Terms of Use and Privacy Policy, along with any amendments made by IRRIKART at its sole discretion and posted on the Platform from time to time.
 
-For the purposes of these Terms of Use, the term 'IRRIKART' or 'Us' or 'We' refers to Irriworld Industries. The term 'You' refers to the user or visitor of the Website and/or App. When you use our services, you will be subject to the terms, guidelines, and policies applicable to such service and as set forth in these Terms of Use. As long as you comply with these Terms of Use, we grant you a personal, non-exclusive, non-transferable, limited privilege to enter and use our Platforms and services.
+For the purposes of these Terms of Use, the term 'IRRIKART' or 'Us' or 'We' refers to Irriworld Industries. The term 'You' refers to the user of the App. When you use our services, you will be subject to the terms, guidelines, and policies applicable to such service and as set forth in these Terms of Use. As long as you comply with these Terms of Use, we grant you a personal, non-exclusive, non-transferable, limited privilege to enter and use our Platforms and services.
 
 ## PART A - GENERAL TERMS RELATING TO IRRIKART SERVICES
 
@@ -226,7 +226,7 @@ Please ensure that this Privacy Policy is perused by You before availing any ser
 
 Irriworld Industries, a firm/company with its registered office at GF Plot-108, Anand Industrial Estate, Mohan Nagar, Ghaziabad 323001 Uttar Pradesh India (“Firm”, “Company”, "We", "Us", "Our" and terms of similar meaning) is committed to protecting your privacy. This Privacy Policy shall apply to the Users, Delivery Partners, and Merchants (as defined in the Terms of Use). For this Privacy Policy, the Users, Delivery Partners, and Merchants (as defined in the Terms of Use) shall together hereinafter be referred to as “You”, “Your” or “Yourself”.
 
-The Company has adopted this Privacy Policy to set out how personal data and other information is collected, received, stored, processed, disclosed, transferred, dealt with and handled by the Company about Your use of our Services (defined below) through the website www.IRRIKART.com (“Website”) or the mobile application IRRIKART (“App”), (collectively referred to as the “Platform”) or initiating or undertaking any transaction on the Platform. The Platform may contain links to other websites. This Privacy Policy does not apply to information that You provide to, or that is collected by any third party through the Platform and any third-party websites that You access or use in connection with the Services offered on the Platform. The company/firm shall not be liable for and has no control over the practices and content of any such third-party website.
+The Company has adopted this Privacy Policy to set out how personal data and other information is collected, received, stored, processed, disclosed, transferred, dealt with and handled by the Company about Your use of our Services (defined below) through the mobile application IRRIKART (“App”) (also referred to as the “Platform”) or initiating or undertaking any transaction on the Platform. The Platform may contain links to other websites. This Privacy Policy does not apply to information that You provide to, or that is collected by any third party through the Platform and any third-party websites that You access or use in connection with the Services offered on the Platform. The company/firm shall not be liable for and has no control over the practices and content of any such third-party website.
 
 Please read the Privacy Policy carefully before using or registering on the Platform or accessing any material, or information or availing any services (“Services”) through the Platform. By clicking on the “I accept” button on the landing page, you accept this Privacy Policy and agree to be legally bound by the same. If you do not agree to the Privacy Policy, please do not use or access the Platform.
 
