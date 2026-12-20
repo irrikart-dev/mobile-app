@@ -194,8 +194,6 @@ class HomeScreen extends ConsumerWidget {
         ),
       ],
       if (rails.isNotEmpty) ...[gap, railSection(rails.first)],
-      gap,
-      const SliverToBoxAdapter(child: HomeBulkOrderCard()),
       if (recent.isNotEmpty) ...[
         gap,
         const SliverToBoxAdapter(
@@ -210,6 +208,8 @@ class HomeScreen extends ConsumerWidget {
       for (final rail in rails.skip(1)) ...[gap, railSection(rail)],
       gap,
       const SliverToBoxAdapter(child: HomeTrustStrip()),
+      gap,
+      const SliverToBoxAdapter(child: HomeBulkOrderCard()),
       SliverToBoxAdapter(
         child: SizedBox(
           height: AppSpacing.fabClearance + MediaQuery.paddingOf(context).bottom,

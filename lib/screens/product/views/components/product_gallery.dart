@@ -113,13 +113,17 @@ class _ProductGalleryState extends State<ProductGallery> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: _openViewer,
-          child: AnimatedOpacity(
-            opacity: widget.dimmed ? 0.5 : 1,
-            duration: AppDurations.normal,
-            child: CatalogImage(
-              source: src,
-              isRemote: _isRemote(src),
-              fit: BoxFit.cover,
+          child: Padding(
+            // below the brand-coloured status-bar strip, not under it
+            padding: EdgeInsets.only(top: top),
+            child: AnimatedOpacity(
+              opacity: widget.dimmed ? 0.5 : 1,
+              duration: AppDurations.normal,
+              child: CatalogImage(
+                source: src,
+                isRemote: _isRemote(src),
+                fit: BoxFit.cover,
+              ),
             ),
           ),
         ),
@@ -155,29 +159,6 @@ class _ProductGalleryState extends State<ProductGallery> {
               onPageChanged: (i) => setState(() => _page = i),
               itemBuilder: (context, i) => slide(i),
             ),
-            // soft scrim under the status bar and floating buttons, so they
-            // read on a light photo
-            if (images.isNotEmpty)
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                height: top + 72,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.black.withValues(alpha: 0.28),
-                          Colors.black.withValues(alpha: 0),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
             if (multi)
               Positioned(
                 left: 0,

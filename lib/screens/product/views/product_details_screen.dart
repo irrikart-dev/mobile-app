@@ -178,12 +178,9 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
 /// Horizontal padding for everything on the PDP sheet.
 const double _pad = AppSpacing.mdPlus;
 
-/// How far the content sheet rides up over the gallery.
-const double _overlap = 28;
-
-const BorderRadius _sheetRadius = BorderRadius.vertical(
-  top: Radius.circular(32),
-);
+/// How far the content sheet rides up over the gallery. Zero: the sheet is
+/// square-cornered and sits flush under the photo (client feedback).
+const double _overlap = 0;
 
 double _galleryHeight(BuildContext context) {
   final width = MediaQuery.sizeOf(context).width;
@@ -302,10 +299,7 @@ class _ProductDetailsBody extends ConsumerWidget {
     ];
 
     final sheet = DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.background,
-        borderRadius: _sheetRadius,
-      ),
+      decoration: BoxDecoration(color: c.background),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -399,6 +393,31 @@ class _ProductDetailsBody extends ConsumerWidget {
                           dimmed: variant.hasPrice && !buyable,
                         ),
                       ),
+                      // Wishlist sits on the photo's bottom-right corner
+                      // (client feedback); cart stays in the top bar.
+                      Positioned(
+                        top: galleryHeight - _overlap - 44 - AppSpacing.smd,
+                        right: AppSpacing.md,
+                        child: Material(
+                          color: c.background,
+                          shape: const CircleBorder(),
+                          elevation: 2,
+                          child: AppIconButton(
+                            icon: isWishlisted
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            color: isWishlisted ? c.wishlist : null,
+                            tooltip: isWishlisted
+                                ? 'Remove from wishlist'
+                                : 'Add to wishlist',
+                            onPressed: () => toggleWishlistWithFeedback(
+                              context,
+                              ref,
+                              product.slug,
+                            ),
+                          ),
+                        ),
+                      ),
                       Padding(
                         padding: EdgeInsets.only(top: galleryHeight - _overlap),
                         child: sheet,
@@ -427,9 +446,6 @@ class _ProductDetailsBody extends ConsumerWidget {
                       ? '${formatInr(variant.price)} ${formatUnit(variant.unitLabel)}'
                       : null,
                   onBack: () => Navigator.maybePop(context),
-                  wishlisted: isWishlisted,
-                  onWishlist: () =>
-                      toggleWishlistWithFeedback(context, ref, product.slug),
                   cartCount: cartCount,
                   onCart: onGoToCart,
                 );
@@ -702,10 +718,7 @@ class _PdpSkeleton extends StatelessWidget {
           Padding(
             padding: EdgeInsets.only(top: galleryHeight - _overlap),
             child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: c.background,
-                borderRadius: _sheetRadius,
-              ),
+              decoration: BoxDecoration(color: c.background),
               child: const SizedBox(
                 width: double.infinity,
                 child: Padding(

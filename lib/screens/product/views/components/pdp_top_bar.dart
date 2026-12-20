@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 import '../../../../components/ui/ui.dart';
@@ -13,8 +14,6 @@ class PdpTopBar extends StatelessWidget {
     required this.title,
     this.price,
     required this.onBack,
-    required this.wishlisted,
-    required this.onWishlist,
     required this.cartCount,
     required this.onCart,
   });
@@ -25,8 +24,6 @@ class PdpTopBar extends StatelessWidget {
   /// "₹1,200 / pack of 4" shown under the title once the bar turns solid.
   final String? price;
   final VoidCallback onBack;
-  final bool wishlisted;
-  final VoidCallback onWishlist;
   final int cartCount;
   final VoidCallback onCart;
 
@@ -108,15 +105,6 @@ class PdpTopBar extends StatelessWidget {
         ),
         const SizedBox(width: AppSpacing.smd),
         button(
-          icon: wishlisted
-              ? Icons.favorite_rounded
-              : Icons.favorite_border_rounded,
-          color: wishlisted ? c.wishlist : null,
-          tooltip: wishlisted ? 'Remove from wishlist' : 'Add to wishlist',
-          onPressed: onWishlist,
-        ),
-        const SizedBox(width: AppSpacing.smd - 2),
-        button(
           icon: Icons.shopping_bag_outlined,
           tooltip: 'Cart',
           badge: cartCount,
@@ -125,10 +113,27 @@ class PdpTopBar extends StatelessWidget {
       ],
     );
 
+    // Status-bar strip is always solid brand colour (client feedback): the
+    // photo starts below it instead of running under the clock / Wi-Fi.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ColoredBox(color: c.primary, child: SizedBox(height: top)),
+          _bar(context, row, t),
+        ],
+      ),
+    );
+  }
+
+  Widget _bar(BuildContext context, Widget row, double t) {
+    final c = context.colors;
     return Container(
-      padding: EdgeInsets.fromLTRB(
+      padding: const EdgeInsets.fromLTRB(
         AppSpacing.md,
-        top + AppSpacing.xs,
+        AppSpacing.xs,
         AppSpacing.md,
         AppSpacing.sm,
       ),
