@@ -132,7 +132,8 @@ class HomeScreen extends ConsumerWidget {
       child: SizedBox(height: AppSpacing.md),
     );
 
-    if (data.categories.isEmpty && data.products.isEmpty) {
+    // Categories without a single product to buy are just empty shelves.
+    if (data.products.isEmpty) {
       return [
         const SliverFillRemaining(
           hasScrollBody: false,

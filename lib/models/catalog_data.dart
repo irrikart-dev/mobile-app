@@ -62,22 +62,15 @@ class CatalogData {
 
   bool get isOffline => source == CatalogSource.bundledFallback;
 
+  /// The live catalogue, exactly as the API has it — empty included. Never
+  /// falls back to sample products: customers must only see what is really
+  /// for sale. Errors propagate so screens show their retry state.
   static Future<CatalogData> load(Dio dio) async {
-    try {
-      final raw = await _fetchRaw(dio);
-      final data = fromRaw(raw, CatalogSource.api);
-      // An empty catalogue is more likely a misconfigured backend than a
-      // real empty store — the bundled fixtures are the better answer either way.
-      if (data.products.isNotEmpty) {
-        unawaited(CatalogCache.write(raw));
-        return data;
-      }
-    } catch (error) {
-      debugPrint(
-        'IrriKart: catalogue API unavailable ($error) — using bundled fixtures.',
-      );
-    }
-    return loadBundled();
+    final raw = await _fetchRaw(dio);
+    // Written even when empty, so an emptied store clears the disk copy
+    // (CatalogCache.read ignores an empty cache).
+    unawaited(CatalogCache.write(raw));
+    return fromRaw(raw, CatalogSource.api);
   }
 
   /// Categories and the first product page in parallel, then every other
@@ -164,7 +157,9 @@ class CatalogData {
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   }
 
-  /// Reads the fixtures shipped inside the app bundle.
+  /// Reads the sample fixtures in assets/mock — tests and screenshot
+  /// tooling only; never shown to customers.
+  @visibleForTesting
   static Future<CatalogData> loadBundled() async {
     final categoriesJson =
         await rootBundle.loadString('assets/mock/categories.json');
@@ -434,10 +429,8 @@ class _CatalogRefresher extends Notifier<CatalogData?> {
   Future<CatalogData> fetchNow(Dio dio) => _inFlight ??= () async {
         try {
           final data = await CatalogData.load(dio);
-          if (!data.isOffline) {
-            _fetchedAt = DateTime.now();
-            state = data;
-          }
+          _fetchedAt = DateTime.now();
+          state = data;
           return data;
         } finally {
           _inFlight = null;
