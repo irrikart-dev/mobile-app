@@ -213,7 +213,9 @@ class _TermsAcceptanceScreenState extends ConsumerState<TermsAcceptanceScreen> {
                   });
                   return Scrollbar(
                     controller: _scroll,
-                    child: ListView.builder(
+                    // Not ListView.builder: lazy layout keeps re-estimating
+                    // maxScrollExtent, which made the progress bar jump.
+                    child: SingleChildScrollView(
                       key: const PageStorageKey('terms'),
                       controller: _scroll,
                       padding: const EdgeInsets.fromLTRB(
@@ -222,8 +224,10 @@ class _TermsAcceptanceScreenState extends ConsumerState<TermsAcceptanceScreen> {
                         AppSpacing.gutter,
                         AppSpacing.xl,
                       ),
-                      itemCount: blocks.length,
-                      itemBuilder: (context, i) => blocks[i].build(context),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [for (final b in blocks) b.build(context)],
+                      ),
                     ),
                   );
                 },
